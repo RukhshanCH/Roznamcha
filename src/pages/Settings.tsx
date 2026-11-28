@@ -1,6 +1,7 @@
 import { useState, useRef, type ChangeEvent, type FormEvent } from "react";
 import { useSetting } from "@/hooks/useSetting";
-import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut } from "lucide-react";
+import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt } from "lucide-react";
+import { DEFAULT_INVOICE_GROUPS, sanitizeInvoiceGroups, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
 import Logo from "../assets/Logo.webp";
 import { useAtomValue } from 'jotai';
 import { userAtom } from '@/store/atoms';
@@ -112,6 +113,10 @@ export default function Settings() {
     const [businessPhone, setBusinessPhone, businessPhoneLoading] = useSetting("businessPhone", "");
     const [businessEmail, setBusinessEmail, businessEmailLoading] = useSetting("businessEmail", "");
     const contactLoading = businessAddressLoading || businessPhoneLoading || businessEmailLoading;
+
+    // Invoice items catalogue + pricing mode — edited via InvoiceItemsForm.
+    const [invoiceItems, setInvoiceItems, invoiceItemsLoading] = useSetting<InvoiceItemGroup[]>("invoiceItems", DEFAULT_INVOICE_GROUPS);
+    const [invoicePricingMode, setInvoicePricingMode, invoicePricingModeLoading] = useSetting<InvoicePricingMode>("invoicePricingMode", "area");
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -393,6 +398,33 @@ export default function Settings() {
                 }
                 .btn-danger:active {
                     transform: translateY(0) scale(0.98);
+                }
+                .items-group {
+                    border: 1px solid var(--border-color);
+                    border-radius: 10px;
+                    padding: 14px;
+                    margin-bottom: 14px;
+                }
+                .items-group-head {
+                    display: flex;
+                    gap: 10px;
+                    margin-bottom: 10px;
+                }
+                .items-group-name {
+                    flex: 1;
+                    font-weight: 600;
+                }
+                .items-row {
+                    display: flex;
+                    gap: 10px;
+                    margin-bottom: 8px;
+                }
+                .items-row .input-field:first-child {
+                    flex: 1;
+                }
+                .items-price {
+                    width: 110px;
+                    flex-shrink: 0;
                 }
                 .btn-sm {
                     height: 36px;
@@ -758,6 +790,27 @@ export default function Settings() {
                 )}
             </div>
 
+            {/* Invoice Items Card — the invoice DESCRIPTION dropdown
+                catalogue (groups, item names, prices) and pricing mode. */}
+            <div className="settings-card">
+                <h3 className="card-title"><Receipt size={18} /> Invoice Items</h3>
+                {(invoiceItemsLoading || invoicePricingModeLoading) ? (
+                    <div>
+                        <div className="skeleton skeleton-line" />
+                        <div className="skeleton skeleton-line short" />
+                    </div>
+                ) : (
+                    <InvoiceItemsForm
+                        initialGroups={invoiceItems}
+                        initialMode={invoicePricingMode}
+                        onSave={async (groups, mode) => {
+                            await setInvoiceItems(groups);
+                            await setInvoicePricingMode(mode);
+                        }}
+                    />
+                )}
+            </div>
+
             {/* Sign Out */}
             <div className="settings-card">
                 <h3 className="card-title"><LogOut size={18} /> Sign Out</h3>
@@ -872,6 +925,192 @@ function ContactDetailsForm({
             {message && <p role="status" className="auth-success">{message}</p>}
             <button className="btn btn-primary" type="submit" disabled={saving} style={{ marginTop: "14px" }}>
                 <Save size={14} /> {saving ? 'Saving…' : 'Save contact details'}
+            </button>
+        </form>
+    );
+}
+
+// ─── Invoice Items editor ────────────────────────────────────────────────
+// The invoice DESCRIPTION dropdown is a per-shop catalogue, not a fixed
+// flex-printing list: any shop owner keeps their own groups, item names
+// and prices here. Draft form, like Contact Details — typing never writes
+// to the synced setting; one Save stores the whole catalogue + pricing
+// mode. Prices are kept as strings in the draft and converted on save.
+interface DraftItem { label: string; price: string }
+interface DraftGroup { group: string; options: DraftItem[] }
+
+function toDraft(groups: InvoiceItemGroup[]): DraftGroup[] {
+    return groups.map((g) => ({
+        group: g.group,
+        options: g.options.map((o) => ({ label: o.label, price: String(o.price) })),
+    }));
+}
+
+function InvoiceItemsForm({
+    initialGroups,
+    initialMode,
+    onSave,
+}: {
+    initialGroups: InvoiceItemGroup[];
+    initialMode: InvoicePricingMode;
+    onSave: (groups: InvoiceItemGroup[], mode: InvoicePricingMode) => Promise<void>;
+}) {
+    const [draft, setDraft] = useState<DraftGroup[]>(() => toDraft(sanitizeInvoiceGroups(initialGroups)));
+    const [mode, setMode] = useState<InvoicePricingMode>(initialMode);
+    const [error, setError] = useState('');
+    const [message, setMessage] = useState('');
+    const [saving, setSaving] = useState(false);
+
+    const dirty =
+        mode !== initialMode
+        || JSON.stringify(draft) !== JSON.stringify(toDraft(sanitizeInvoiceGroups(initialGroups)));
+
+    const setGroupName = (gi: number, name: string) =>
+        setDraft((d) => d.map((g, i) => (i === gi ? { ...g, group: name } : g)));
+    const removeGroup = (gi: number) =>
+        setDraft((d) => d.filter((_, i) => i !== gi));
+    const addGroup = () =>
+        setDraft((d) => [...d, { group: '', options: [{ label: '', price: '' }] }]);
+    const setItem = (gi: number, ii: number, field: keyof DraftItem, value: string) =>
+        setDraft((d) => d.map((g, i) => (i === gi
+            ? { ...g, options: g.options.map((o, j) => (j === ii ? { ...o, [field]: value } : o)) }
+            : g)));
+    const addItem = (gi: number) =>
+        setDraft((d) => d.map((g, i) => (i === gi ? { ...g, options: [...g.options, { label: '', price: '' }] } : g)));
+    const removeItem = (gi: number, ii: number) =>
+        setDraft((d) => d.map((g, i) => (i === gi ? { ...g, options: g.options.filter((_, j) => j !== ii) } : g)));
+    const restoreDefaults = () => {
+        setDraft(toDraft(DEFAULT_INVOICE_GROUPS));
+        setMode('area');
+        setMessage('');
+        setError('');
+    };
+
+    const submit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        setError('');
+        setMessage('');
+        const cleaned: InvoiceItemGroup[] = draft
+            .map((g) => ({
+                group: g.group.trim(),
+                options: g.options
+                    .filter((o) => o.label.trim() !== '')
+                    .map((o) => ({ label: o.label.trim(), price: Math.max(0, Number(o.price) || 0) })),
+            }))
+            .filter((g) => g.group !== '' && g.options.length > 0);
+        if (cleaned.length === 0) {
+            setError('Add at least one group with one item — the invoice dropdown cannot be empty.');
+            return;
+        }
+        setSaving(true);
+        try {
+            await onSave(cleaned, mode);
+            setDraft(toDraft(cleaned));
+            setMessage('Invoice items saved. The invoice dropdown now shows your items.');
+        } catch (saveError) {
+            setError(saveError instanceof Error ? saveError.message : 'Could not save the invoice items.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <form onSubmit={submit}>
+            <p className="form-hint" style={{ marginBottom: "14px" }}>
+                The items in the invoice <strong>DESCRIPTION</strong> dropdown. Add your own products or
+                services — any kind of shop can use the invoice, not just flex printing.
+            </p>
+
+            <div className="form-group">
+                <label className="form-label">
+                    <Receipt size={14} />
+                    Pricing
+                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                        <input
+                            type="radio"
+                            name="invoicePricingMode"
+                            checked={mode === 'piece'}
+                            onChange={() => setMode('piece')}
+                            aria-label="Per piece pricing"
+                        />
+                        <span>Per piece — amount = price × quantity (for most shops)</span>
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                        <input
+                            type="radio"
+                            name="invoicePricingMode"
+                            checked={mode === 'area'}
+                            onChange={() => setMode('area')}
+                            aria-label="Per measurement pricing"
+                        />
+                        <span>Per measurement — amount = price × quantity × width × height (flex / printing)</span>
+                    </label>
+                </div>
+            </div>
+
+            {draft.map((g, gi) => (
+                <div className="items-group" key={gi}>
+                    <div className="items-group-head">
+                        <input
+                            className="input-field items-group-name"
+                            value={g.group}
+                            onChange={(e) => setGroupName(gi, e.target.value)}
+                            placeholder="Group name (e.g. China Flex)"
+                            aria-label="Group name"
+                        />
+                        <button className="btn btn-secondary btn-sm" type="button" onClick={() => removeGroup(gi)}>
+                            <Trash2 size={14} /> Remove group
+                        </button>
+                    </div>
+                    {g.options.map((o, ii) => (
+                        <div className="items-row" key={ii}>
+                            <input
+                                className="input-field"
+                                value={o.label}
+                                onChange={(e) => setItem(gi, ii, 'label', e.target.value)}
+                                placeholder="Item name (e.g. 220 gram)"
+                                aria-label="Item name"
+                            />
+                            <input
+                                className="input-field items-price"
+                                type="number"
+                                min={0}
+                                value={o.price}
+                                onChange={(e) => setItem(gi, ii, 'price', e.target.value)}
+                                placeholder="Price"
+                                aria-label="Item price"
+                            />
+                            <button className="btn btn-secondary btn-sm" type="button" onClick={() => removeItem(gi, ii)} aria-label="Remove item">
+                                <Trash2 size={14} />
+                            </button>
+                        </div>
+                    ))}
+                    <button className="btn btn-secondary btn-sm" type="button" onClick={() => addItem(gi)}>
+                        <Plus size={14} /> Add item
+                    </button>
+                </div>
+            ))}
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button className="btn btn-secondary btn-sm" type="button" onClick={addGroup}>
+                    <Plus size={14} /> Add group
+                </button>
+                <button className="btn btn-secondary btn-sm" type="button" onClick={restoreDefaults}>
+                    Restore flex defaults
+                </button>
+            </div>
+
+            {dirty && !message && (
+                <p className="unsaved-warning" role="alert">
+                    <AlertTriangle size={15} /> You have unsaved changes — click Save invoice items to apply them.
+                </p>
+            )}
+            {error && <p role="alert" className="auth-error">{error}</p>}
+            {message && <p role="status" className="auth-success">{message}</p>}
+            <button className="btn btn-primary" type="submit" disabled={saving} style={{ marginTop: "14px" }}>
+                <Save size={14} /> {saving ? 'Saving…' : 'Save invoice items'}
             </button>
         </form>
     );

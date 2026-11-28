@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useRef, useEffect } from "react";
+import React, { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { buildInvoiceCatalog, DEFAULT_INVOICE_GROUPS, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
 import { generateInvoiceNumber, initDB, saveInvoiceCounter } from '@/db/roznamcha';
 import { useSetting } from "@/hooks/useSetting";
 import Logo from "../assets/Logo.webp";
@@ -6,17 +7,6 @@ import Logo from "../assets/Logo.webp";
 // ═══════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════
-
-interface FlexOption {
-  value: string;
-  label: string;
-  price: number;
-}
-
-interface FlexGroup {
-  group: string;
-  options: FlexOption[];
-}
 
 interface InvoiceItem {
   id: number;
@@ -37,40 +27,8 @@ interface NextInvoice {
 // DATA & CONFIG
 // ═══════════════════════════════════════════════════════════════
 
-const FLEX_GROUPS: FlexGroup[] = [
-  {
-    group: "China Flex",
-    options: [
-      { value: "china-240", label: "240 gram", price: 30 },
-      { value: "china-220", label: "220 gram", price: 25 },
-      { value: "china-200", label: "200 gram", price: 22 },
-    ],
-  },
-  {
-    group: "Star Flex",
-    options: [
-      { value: "star-400", label: "400 gram", price: 70 },
-      { value: "star-350", label: "350 gram", price: 50 },
-      { value: "star-300", label: "300 gram", price: 40 },
-    ],
-  },
-  {
-    group: "Others",
-    options: [
-      { value: "One Way Vision", label: "One Way Vision", price: 150 },
-      { value: "Vinyl", label: "Vinyl", price: 150 },
-      { value: "Back Light", label: "Back Light", price: 150 },
-      { value: "Reflector", label: "Reflector", price: 150 },
-    ],
-  },
-];
-
-const PRICE_MAP: Record<string, number> = {};
-FLEX_GROUPS.forEach((g) =>
-  g.options.forEach((o) => (PRICE_MAP[o.value] = o.price))
-);
-
-const DEFAULT_FLEX = "china-220";
+/* The item catalogue (groups, names, prices) is a per-shop setting —
+   see src/lib/invoiceItems.ts and Settings → Invoice Items. */
 
 // ═══════════════════════════════════════════════════════════════
 // COMPONENT
@@ -83,6 +41,31 @@ const Invoice: React.FC = () => {
   const [businessAddress] = useSetting("businessAddress", "");
   const [businessPhone] = useSetting("businessPhone", "");
   const [businessEmail] = useSetting("businessEmail", "");
+
+  // ── Item catalogue + pricing mode (per-shop settings) ──────
+  const [storedItems, , invoiceItemsLoading] = useSetting<InvoiceItemGroup[]>("invoiceItems", DEFAULT_INVOICE_GROUPS);
+  const [pricingMode] = useSetting<InvoicePricingMode>("invoicePricingMode", "area");
+  const catalog = useMemo(() => buildInvoiceCatalog(storedItems), [storedItems]);
+  const PRICE_MAP = catalog.priceMap;
+  const DEFAULT_FLEX = catalog.defaultValue;
+  const itemsTouchedRef = useRef(false);
+
+  // The first row starts from the built-in defaults (today's behaviour);
+  // once the shop's saved catalogue has loaded, swap the untouched first
+  // row to the shop's first item.
+  useEffect(() => {
+    if (invoiceItemsLoading || itemsTouchedRef.current) return;
+    setItems([
+      {
+        id: 1,
+        description: catalog.defaultValue,
+        quantity: 1,
+        unitPrice: catalog.defaultPrice,
+        measure1: 0,
+        measure2: 0,
+      },
+    ]);
+  }, [invoiceItemsLoading, catalog]);
 
   // ── Invoice number lifecycle ───────────────────────────────
   const [nextInvoice, setNextInvoice] = useState<NextInvoice | null>(null);
@@ -130,9 +113,12 @@ const Invoice: React.FC = () => {
 
   // ── Derived totals ─────────────────────────────────────────
   const calculateRowAmount = useCallback((item: InvoiceItem): number => {
+    if (pricingMode === "piece") {
+      return item.unitPrice * item.quantity;
+    }
     const area = item.measure1 * item.measure2;
     return item.unitPrice * item.quantity * area;
-  }, []);
+  }, [pricingMode]);
 
   const grandTotal = items.reduce(
     (sum, item) => sum + calculateRowAmount(item),
@@ -143,6 +129,7 @@ const Invoice: React.FC = () => {
 
   // ── Handlers ───────────────────────────────────────────────
   const addRow = () => {
+    itemsTouchedRef.current = true;
     setItems((prev) => [
       ...prev,
       {
@@ -158,6 +145,7 @@ const Invoice: React.FC = () => {
   };
 
   const deleteRow = (id: number) => {
+    itemsTouchedRef.current = true;
     setItems((prev) => {
       if (prev.length <= 1) {
         return [
@@ -186,6 +174,7 @@ const Invoice: React.FC = () => {
       if (value < 0) value = 0;
     }
 
+    itemsTouchedRef.current = true;
     setItems((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
@@ -199,6 +188,7 @@ const Invoice: React.FC = () => {
   };
 
   const handleReset = useCallback(() => {
+    itemsTouchedRef.current = true;
     setItems([
       {
         id: nextId,
@@ -215,7 +205,7 @@ const Invoice: React.FC = () => {
     setContactNo("");
     setDesigning("0");
     setPaid("0");
-  }, [nextId, todayStr]);
+  }, [nextId, todayStr, catalog]);
 
   const handlePrint = useCallback(() => {
     window.print()
@@ -411,7 +401,7 @@ const Invoice: React.FC = () => {
               <th>DESCRIPTION</th>
               <th className="qty-col">QUANTITY</th>
               <th className="price-col">UNIT PRICE</th>
-              <th className="price-col">MEASUREMENTS</th>
+              {pricingMode === "area" && <th className="price-col">MEASUREMENTS</th>}
               <th className="amount-col">AMOUNT</th>
               <th></th>
             </tr>
@@ -427,7 +417,7 @@ const Invoice: React.FC = () => {
                       updateItem(item.id, "description", e.target.value)
                     }
                   >
-                    {FLEX_GROUPS.map((group) => (
+                    {catalog.groups.map((group) => (
                       <optgroup key={group.group} label={group.group}>
                         {group.options.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -468,6 +458,7 @@ const Invoice: React.FC = () => {
                   />
                 </td>
 
+                {pricingMode === "area" && (
                 <td className="price-col">
                   <div className="measure-cell">
                     <div className="measure-row">
@@ -516,6 +507,7 @@ const Invoice: React.FC = () => {
                     </div>
                   </div>
                 </td>
+                )}
 
                 <td className="amount-col">
                   <input
