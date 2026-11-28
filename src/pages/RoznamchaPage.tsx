@@ -168,21 +168,18 @@ export default function RoznamchaPage() {
     setRemainigPlus(false);
   };
 
+  // While All Data is on, the date field is rendered EMPTY
+  // (value={showAll ? "" : selectedDate}). That way, picking any date in
+  // the calendar — even the same date that was showing before — is a real
+  // value change and fires onChange below. (Picking the already-shown
+  // date would otherwise fire nothing, leaving the page stuck on all
+  // records; and loading on field-click would fire before the user has
+  // picked anything.)
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setShowAll(false);
     setSelectedDate(e.target.value);
   };
 
-  // All Data leaves the date field showing its old value (usually today),
-  // so picking that same date in the calendar fires no change event and
-  // the page stays stuck on all records. Clicking or focusing the field
-  // while All Data is on therefore exits All Data immediately and loads
-  // the records for the date the field already shows.
-  const handleDateClick = async () => {
-    if (!showAll) return;
-    setShowAll(false);
-    setEntries(await getEntriesByDate(selectedDate));
-  };
 
   const generatePDFBlob = async (): Promise<Blob> => {
     if (!printRef.current) throw new Error("Print element not found");
@@ -376,11 +373,9 @@ export default function RoznamchaPage() {
             <CalendarDays />
             <input
               type="date"
-              value={selectedDate}
+              value={showAll ? "" : selectedDate}
               aria-label="Select Date"
               onChange={handleDateChange}
-              onClick={handleDateClick}
-              onFocus={handleDateClick}
             />
           </div>
           <button type="button" className="print-btn" onClick={handlegetAll} aria-label="Get All Data">

@@ -71,21 +71,18 @@ export default function PaymentsPage() {
     setPayments(await getPayments())
   }
 
+  // While All Data is on, the date field is rendered EMPTY
+  // (value={showAll ? "" : selectedDate}). That way, picking any date in
+  // the calendar — even the same date that was showing before — is a real
+  // value change and fires onChange below. (Picking the already-shown
+  // date would otherwise fire nothing, leaving the page stuck on all
+  // records; and loading on field-click would fire before the user has
+  // picked anything.)
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setShowAll(false);
     setSelectedDate(e.target.value);
   };
 
-  // All Data leaves the date field showing its old value (usually today),
-  // so picking that same date in the calendar fires no change event and
-  // the page stays stuck on all records. Clicking or focusing the field
-  // while All Data is on therefore exits All Data immediately and loads
-  // the records for the date the field already shows.
-  const handleDateClick = async () => {
-    if (!showAll) return;
-    setShowAll(false);
-    setPayments(await getEntriesByDatePy(selectedDate));
-  };
 
   const downloadPDF = async () => {
     if (!pdfRef.current) return;
@@ -234,10 +231,8 @@ export default function PaymentsPage() {
               type="date"
               aria-label="Select Date"
               id="datePickerPy"
-              value={selectedDate}
+              value={showAll ? "" : selectedDate}
               onChange={handleDateChange}
-              onClick={handleDateClick}
-              onFocus={handleDateClick}
             />
           </div>
           <button type="button" aria-label="Download All Data" className="print-btn" onClick={handlegetAll}>
