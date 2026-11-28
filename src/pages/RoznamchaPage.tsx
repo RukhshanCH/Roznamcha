@@ -83,13 +83,19 @@ export default function RoznamchaPage() {
     );
   }), [entriesEx, search]);
 
-  const refreshEntries = async () => {
+  // useCallback is load-bearing here: the load effect below lists
+  // refreshEntries as a dependency. As a plain function it was recreated
+  // on every render, so the effect refetched after EVERY render and each
+  // fetch set a fresh array -> re-render -> refetch ... a fetch/render
+  // loop that made the table and summary cards flicker, worst around
+  // All Data clicks and date changes.
+  const refreshEntries = useCallback(async () => {
     if (showAll) {
       setEntries(await getAllEntries());
     } else {
       setEntries(await getEntriesByDate(selectedDate));
     }
-  };
+  }, [showAll, selectedDate, setEntries]);
 
   useEffect(() => {
     const loadEntries = async () => {

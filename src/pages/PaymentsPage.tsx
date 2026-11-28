@@ -33,13 +33,16 @@ export default function PaymentsPage() {
     );
   }), [payments, search]);
 
-  const refreshEntries = async () => {
+  // See RoznamchaPage: must stay useCallback — it is a dependency of the
+  // load effect; a plain function recreates every render and loops
+  // fetch -> setState -> render -> fetch (visible as table/card flicker).
+  const refreshEntries = useCallback(async () => {
     if (showAll) {
       setPayments(await getPayments());
     } else {
       setPayments(await getEntriesByDatePy(selectedDate));
     }
-  };
+  }, [showAll, selectedDate, setPayments]);
 
   // Load data
   useEffect(() => {
