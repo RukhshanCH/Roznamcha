@@ -50,6 +50,32 @@ export const DEFAULT_INVOICE_GROUPS: InvoiceItemGroup[] = [
   },
 ];
 
+// ─── Extra charge fields ─────────────────────────────────────────────────
+// The invoice summary used to have one hardcoded extra-charge row,
+// "Designing" — a flex/printing concept. It is now a per-shop list of
+// field labels ("invoiceExtraCharges"): rename it, remove it, or add
+// more (Delivery, Installation, ...). Each label becomes one editable
+// amount row between SubTotal and Total on the invoice. An empty list
+// hides the rows entirely. Amounts themselves are typed per invoice and
+// are not stored here.
+export const DEFAULT_EXTRA_CHARGES: string[] = ["Designing"];
+
+export function sanitizeExtraCharges(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [...DEFAULT_EXTRA_CHARGES];
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const label = item.trim();
+    const key = label.toLowerCase();
+    if (!label || seen.has(key)) continue;
+    seen.add(key);
+    labels.push(label);
+    if (labels.length >= 10) break;
+  }
+  return labels;
+}
+
 export interface CatalogOption extends InvoiceItemOption {
   value: string;
 }

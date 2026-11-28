@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from "react";
-import { buildInvoiceCatalog, DEFAULT_INVOICE_GROUPS, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
+import { buildInvoiceCatalog, DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
 import { generateInvoiceNumber, initDB, saveInvoiceCounter } from '@/db/roznamcha';
 import { useSetting } from "@/hooks/useSetting";
 import Logo from "../assets/Logo.webp";
@@ -45,6 +45,8 @@ const Invoice: React.FC = () => {
   // ── Item catalogue + pricing mode (per-shop settings) ──────
   const [storedItems, , invoiceItemsLoading] = useSetting<InvoiceItemGroup[]>("invoiceItems", DEFAULT_INVOICE_GROUPS);
   const [pricingMode] = useSetting<InvoicePricingMode>("invoicePricingMode", "area");
+  const [storedCharges] = useSetting<string[]>("invoiceExtraCharges", DEFAULT_EXTRA_CHARGES);
+  const extraCharges = useMemo(() => sanitizeExtraCharges(storedCharges), [storedCharges]);
   const catalog = useMemo(() => buildInvoiceCatalog(storedItems), [storedItems]);
   const PRICE_MAP = catalog.priceMap;
   const DEFAULT_FLEX = catalog.defaultValue;
@@ -95,7 +97,7 @@ const Invoice: React.FC = () => {
   const [issueDate, setIssueDate] = useState<string>(todayStr);
   const [clientName, setClientName] = useState<string>("");
   const [contactNo, setContactNo] = useState<string>("");
-  const [designing, setDesigning] = useState<string>("0");
+  const [extraAmounts, setExtraAmounts] = useState<Record<string, string>>({});
   const [paid, setPaid] = useState<string>("0");
 
   // ── Items state ────────────────────────────────────────────
@@ -124,7 +126,8 @@ const Invoice: React.FC = () => {
     (sum, item) => sum + calculateRowAmount(item),
     0
   );
-  const TotalSum = Number(grandTotal) + Number(designing);
+  const extraTotal = extraCharges.reduce((sum, label) => sum + (Number(extraAmounts[label]) || 0), 0);
+  const TotalSum = Number(grandTotal) + extraTotal;
   const Remaining = Number(TotalSum) - Number(paid);
 
   // ── Handlers ───────────────────────────────────────────────
@@ -203,7 +206,7 @@ const Invoice: React.FC = () => {
     setIssueDate(todayStr);
     setClientName("");
     setContactNo("");
-    setDesigning("0");
+    setExtraAmounts({});
     setPaid("0");
   }, [nextId, todayStr, catalog]);
 
@@ -544,16 +547,20 @@ const Invoice: React.FC = () => {
             <span>SubTotal (Rs.):</span>
             <input type="number" aria-label="Subtotal" value={grandTotal} readOnly tabIndex={-1} />
           </div>
-          <div className="summary-row">
-            <span>Designing (Rs.):</span>
-            <input
-              type="number"
-              aria-label="designing fee"
-              value={designing}
-              tabIndex={-1}
-              onChange={(e) => setDesigning(e.target.value)}
-            />
-          </div>
+          {extraCharges.map((label) => (
+            <div className="summary-row" key={label}>
+              <span>{label} (Rs.):</span>
+              <input
+                type="number"
+                aria-label={`${label} fee`}
+                value={extraAmounts[label] ?? ""}
+                placeholder="0"
+                onChange={(e) =>
+                  setExtraAmounts((prev) => ({ ...prev, [label]: e.target.value }))
+                }
+              />
+            </div>
+          ))}
         </div>
 
         <div className="summary">

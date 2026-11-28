@@ -1,7 +1,7 @@
 import { useState, useRef, type ChangeEvent, type FormEvent } from "react";
 import { useSetting } from "@/hooks/useSetting";
 import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt } from "lucide-react";
-import { DEFAULT_INVOICE_GROUPS, sanitizeInvoiceGroups, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
+import { DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, sanitizeInvoiceGroups, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
 import Logo from "../assets/Logo.webp";
 import { useAtomValue } from 'jotai';
 import { userAtom } from '@/store/atoms';
@@ -117,6 +117,7 @@ export default function Settings() {
     // Invoice items catalogue + pricing mode — edited via InvoiceItemsForm.
     const [invoiceItems, setInvoiceItems, invoiceItemsLoading] = useSetting<InvoiceItemGroup[]>("invoiceItems", DEFAULT_INVOICE_GROUPS);
     const [invoicePricingMode, setInvoicePricingMode, invoicePricingModeLoading] = useSetting<InvoicePricingMode>("invoicePricingMode", "area");
+    const [invoiceExtraCharges, setInvoiceExtraCharges, invoiceExtraChargesLoading] = useSetting<string[]>("invoiceExtraCharges", DEFAULT_EXTRA_CHARGES);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -794,7 +795,7 @@ export default function Settings() {
                 catalogue (groups, item names, prices) and pricing mode. */}
             <div className="settings-card">
                 <h3 className="card-title"><Receipt size={18} /> Invoice Items</h3>
-                {(invoiceItemsLoading || invoicePricingModeLoading) ? (
+                {(invoiceItemsLoading || invoicePricingModeLoading || invoiceExtraChargesLoading) ? (
                     <div>
                         <div className="skeleton skeleton-line" />
                         <div className="skeleton skeleton-line short" />
@@ -803,9 +804,11 @@ export default function Settings() {
                     <InvoiceItemsForm
                         initialGroups={invoiceItems}
                         initialMode={invoicePricingMode}
-                        onSave={async (groups, mode) => {
+                        initialCharges={invoiceExtraCharges}
+                        onSave={async (groups, mode, charges) => {
                             await setInvoiceItems(groups);
                             await setInvoicePricingMode(mode);
+                            await setInvoiceExtraCharges(charges);
                         }}
                     />
                 )}
@@ -949,21 +952,25 @@ function toDraft(groups: InvoiceItemGroup[]): DraftGroup[] {
 function InvoiceItemsForm({
     initialGroups,
     initialMode,
+    initialCharges,
     onSave,
 }: {
     initialGroups: InvoiceItemGroup[];
     initialMode: InvoicePricingMode;
-    onSave: (groups: InvoiceItemGroup[], mode: InvoicePricingMode) => Promise<void>;
+    initialCharges: string[];
+    onSave: (groups: InvoiceItemGroup[], mode: InvoicePricingMode, charges: string[]) => Promise<void>;
 }) {
     const [draft, setDraft] = useState<DraftGroup[]>(() => toDraft(sanitizeInvoiceGroups(initialGroups)));
     const [mode, setMode] = useState<InvoicePricingMode>(initialMode);
+    const [charges, setCharges] = useState<string[]>(() => sanitizeExtraCharges(initialCharges));
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
     const [saving, setSaving] = useState(false);
 
     const dirty =
         mode !== initialMode
-        || JSON.stringify(draft) !== JSON.stringify(toDraft(sanitizeInvoiceGroups(initialGroups)));
+        || JSON.stringify(draft) !== JSON.stringify(toDraft(sanitizeInvoiceGroups(initialGroups)))
+        || JSON.stringify(charges) !== JSON.stringify(sanitizeExtraCharges(initialCharges));
 
     const setGroupName = (gi: number, name: string) =>
         setDraft((d) => d.map((g, i) => (i === gi ? { ...g, group: name } : g)));
@@ -982,9 +989,16 @@ function InvoiceItemsForm({
     const restoreDefaults = () => {
         setDraft(toDraft(DEFAULT_INVOICE_GROUPS));
         setMode('area');
+        setCharges([...DEFAULT_EXTRA_CHARGES]);
         setMessage('');
         setError('');
     };
+
+    const setCharge = (ci: number, value: string) =>
+        setCharges((c) => c.map((label, i) => (i === ci ? value : label)));
+    const addCharge = () => setCharges((c) => [...c, '']);
+    const removeCharge = (ci: number) =>
+        setCharges((c) => c.filter((_, i) => i !== ci));
 
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -1002,11 +1016,13 @@ function InvoiceItemsForm({
             setError('Add at least one group with one item — the invoice dropdown cannot be empty.');
             return;
         }
+        const cleanedCharges = sanitizeExtraCharges(charges);
         setSaving(true);
         try {
-            await onSave(cleaned, mode);
+            await onSave(cleaned, mode, cleanedCharges);
             setDraft(toDraft(cleaned));
-            setMessage('Invoice items saved. The invoice dropdown now shows your items.');
+            setCharges(cleanedCharges);
+            setMessage('Invoice items saved. The invoice dropdown and summary now use your items and fields.');
         } catch (saveError) {
             setError(saveError instanceof Error ? saveError.message : 'Could not save the invoice items.');
         } finally {
@@ -1099,6 +1115,35 @@ function InvoiceItemsForm({
                 </button>
                 <button className="btn btn-secondary btn-sm" type="button" onClick={restoreDefaults}>
                     Restore flex defaults
+                </button>
+            </div>
+
+            <div className="form-group" style={{ marginTop: "18px" }}>
+                <label className="form-label">
+                    <Receipt size={14} />
+                    Extra charge fields
+                </label>
+                <p className="form-hint" style={{ marginBottom: "10px" }}>
+                    These appear in the invoice summary between SubTotal and Total — rename
+                    "Designing" to anything (Delivery, Installation…), remove it if your shop
+                    does not need it, or add more fields. Remove all of them to hide the rows.
+                </p>
+                {charges.map((label, ci) => (
+                    <div className="items-row" key={ci}>
+                        <input
+                            className="input-field"
+                            value={label}
+                            onChange={(e) => setCharge(ci, e.target.value)}
+                            placeholder="Field name (e.g. Designing)"
+                            aria-label="Extra charge field name"
+                        />
+                        <button className="btn btn-secondary btn-sm" type="button" onClick={() => removeCharge(ci)} aria-label="Remove field">
+                            <Trash2 size={14} />
+                        </button>
+                    </div>
+                ))}
+                <button className="btn btn-secondary btn-sm" type="button" onClick={addCharge}>
+                    <Plus size={14} /> Add field
                 </button>
             </div>
 

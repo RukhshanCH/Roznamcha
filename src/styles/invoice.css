@@ -95,6 +95,13 @@
     outline: none;
 }
 
+/* Editable header fields (the date) get a faint permanent underline so
+   they read as editable on the dark band; the read-only invoice number
+   stays plain. */
+.header-bar-in input:not([readonly]) {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+}
+
 /* Addresses */
 .addresses {
     display: flex;
@@ -129,6 +136,28 @@
     font-family: Arial, Helvetica, sans-serif;
     background: transparent;
     padding: 4px 0;
+}
+
+/* Customer name / contact are typed by hand — same editable treatment as
+   the rest of the invoice (visible border + focus ring) instead of
+   invisible borderless text. */
+.address-box input:not([readonly]) {
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    background: #ffffff;
+    padding: 6px 8px;
+}
+
+.address-box input:not([readonly]):hover {
+    border-color: #a0aec0;
+    background: #f7fafc;
+}
+
+.address-box input:not([readonly]):focus {
+    outline: none;
+    border-color: #3B82F6;
+    box-shadow: 0 0 0 3px #DBEAFE;
+    background: #ffffff;
 }
 
 .address-box input:focus {
@@ -173,6 +202,29 @@
     border: 1px solid #ccc;
     outline: none;
     background: #fafafa;
+}
+
+/* Editable row fields (quantity, unit price, W/H measurements) must LOOK
+   editable — same treatment as the summary amounts and the dropdown.
+   The read-only Amount input keeps the plain borderless look. Print and
+   the PDF clone strip all input chrome, so output is unchanged. */
+.invoice-container td input:not([readonly]) {
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    background: #ffffff;
+    padding: 6px 8px;
+}
+
+.invoice-container td input:not([readonly]):hover {
+    border-color: #a0aec0;
+    background: #f7fafc;
+}
+
+.invoice-container td input:not([readonly]):focus {
+    outline: none;
+    border-color: #3B82F6;
+    box-shadow: 0 0 0 3px #DBEAFE;
+    background: #ffffff;
 }
 
 /* Category dropdown — custom styled: visible border, rounded corners and
@@ -288,6 +340,30 @@
     width: 120px;
     background: transparent;
     font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Editable summary amounts (extra charges, Paid) must LOOK editable —
+   until now they were indistinguishable from the read-only totals.
+   Read-only rows keep the plain borderless look; in print every input
+   goes borderless again via the print rules below. */
+.summary-row input:not([readonly]) {
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    background: #ffffff;
+    padding: 6px 8px;
+    cursor: text;
+}
+
+.summary-row input:not([readonly]):hover {
+    border-color: #a0aec0;
+    background: #f7fafc;
+}
+
+.summary-row input:not([readonly]):focus {
+    outline: none;
+    border-color: #3B82F6;
+    box-shadow: 0 0 0 3px #DBEAFE;
+    background: #ffffff;
 }
 
 .summary-row.total input {
