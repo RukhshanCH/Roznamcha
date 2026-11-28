@@ -350,7 +350,9 @@ input[type="number"] {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 8px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -522,7 +524,7 @@ input[type="number"] {
 
 .page-title-right {
   display: flex;
-  flex-wrap: balance;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
 }
@@ -531,7 +533,8 @@ input[type="number"] {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  height: 42px;
+  padding: 0 14px;
   background: white;
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -539,11 +542,22 @@ input[type="number"] {
   font-family: var(--font-ui);
   font-size: 0.875rem;
   color: var(--text-primary);
-  transition: border-color 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .date-picker-btn:hover {
   border-color: var(--accent-blue);
+}
+
+.date-picker-btn:focus-within {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-blue-light);
+}
+
+.date-picker-btn label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
 }
 
 .date-picker-btn svg {
@@ -564,13 +578,30 @@ input[type="number"] {
   outline: none;
 }
 
+/* The wrapper already shows a custom calendar icon, so the input's native
+   picker indicator would render a second, duplicate calendar icon. */
+.date-picker-btn input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+/* Every date field opens its picker from a click anywhere on the field
+   (see src/lib/datePickerClick.ts), so the whole field is a click target. */
+input[type="date"] {
+  cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
 .print-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
   gap: 8px;
-  padding: 10px 20px;
+  height: 42px;
+  padding: 0 20px;
   background: linear-gradient(135deg, #3B82F6, #2563EB);
   color: white;
   border: none;
@@ -605,17 +636,15 @@ input[type="number"] {
   justify-content: center;
   gap: 8px;
   line-height: 1;
-  padding: 12px 15px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   color: #fff;
   border: none;
   border-radius: 8px;
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.pdf-btn {
   transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
@@ -990,7 +1019,10 @@ input[type="number"] {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
@@ -1022,18 +1054,20 @@ input[type="number"] {
 
 .form-input {
   width: 100%;
-  padding: 10px 14px;
+  height: 42px;
+  padding: 0 14px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   font-family: var(--font-ui);
   font-size: 0.875rem;
   color: var(--text-primary);
-  transition: border-color 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
   outline: none;
 }
 
 .form-input:focus {
   border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-blue-light);
 }
 
 .form-input::placeholder {
@@ -1076,6 +1110,23 @@ input[type="number"] {
 .btn svg {
   display: block;
   flex-shrink: 0;
+}
+
+/* Urdu (Noto Nastaliq) button text: the font's ink mass sits ~5px below
+   the line-box centre while its bounding box stays centred, so next to a
+   centred icon the label reads as "dropped". One single compensation for
+   every Urdu-labelled button — measured in Chromium: at -5px the ink
+   centroid of the label matches the icon's (20.1 vs 21.9 in a 42px button,
+   button centre 21). Never reintroduce per-button margin/translate hacks;
+   this rule is the only place this offset lives. */
+.print-btn > span,
+.add-entry-btn > span,
+.urdu-btn-text {
+  transform: translateY(-5px);
+}
+
+.urdu-btn-text {
+  display: inline-block;
 }
 
 .btn:hover {
@@ -1214,7 +1265,8 @@ input[type="number"] {
   justify-content: center;
   line-height: 1;
   gap: 8px;
-  padding: 7px 15px;
+  height: 42px;
+  padding: 0 20px;
   background: var(--accent-green);
   color: white;
   border: none;
@@ -1222,11 +1274,7 @@ input[type="number"] {
   cursor: pointer;
   font-family: var(--font-primary);
   font-size: 0.875rem;
-  transition: background-color 150ms ease;
   margin-bottom: 16px;
-}
-
-.add-entry-btn {
   box-shadow: 0 1px 2px rgba(4, 120, 87, 0.25);
   transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -1259,7 +1307,9 @@ input[type="number"] {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 6px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1282,6 +1332,33 @@ input[type="number"] {
 .action-btn svg {
   width: 16px;
   height: 16px;
+}
+
+/* Table action icons use the same tooltip as the PDF / Share buttons:
+   a dark bubble above the icon on hover or keyboard focus. (The base
+   .tooltip style is shared; only the placement differs.) */
+.action-btn {
+  position: relative;
+}
+
+.action-btn .tooltip {
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%) translateY(4px);
+  font-family: var(--font-primary);
+  font-size: 12px;
+  padding: 6px 10px;
+  z-index: 30;
+}
+
+.action-btn:hover .tooltip,
+.action-btn:focus-visible .tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
 }
 
 /* ===== Animations ===== */

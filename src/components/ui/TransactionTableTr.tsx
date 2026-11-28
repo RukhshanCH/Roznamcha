@@ -207,12 +207,8 @@ export default function TransactionTableTr() {
                         <th>نام</th>
                         <th>موبائل نمبر</th>
                         <th>رقم</th>
-                        {
-                            search.trim() !== "" && (
-                                <th>تاریخ</th>
-                            )
-                        }
-                        <th colSpan={search.trim() !== "" ? 3 : 6}>عمل</th>
+                        <th>تاریخ</th>
+                        <th colSpan={3}>عمل</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -240,11 +236,7 @@ export default function TransactionTableTr() {
                                     {formatAmount(entry.amount)}
                                 </td>
                                 <td className="phone">
-                                    {
-                                        search.trim() !== "" && (
-                                            highlightText(entry.date, search)
-                                        )
-                                    }
+                                    {highlightText(entry.date, search)}
                                 </td>
                                 <td className='action-btns'>
                                     <button
@@ -253,10 +245,10 @@ export default function TransactionTableTr() {
                                             handleClick(entry);
                                         }}
                                         className="action-btn edit"
-                                        title="بحال کریں"
                                         aria-label="restore"
                                     >
                                         <RotateCcw />
+                                        <span className="tooltip">بحال کریں</span>
                                     </button>
 
                                     <button
@@ -265,10 +257,10 @@ export default function TransactionTableTr() {
                                             handleClick(entry);
                                         }}
                                         className="action-btn delete"
-                                        title="مستقل حذف کریں"
                                         aria-label="permanent-delete"
                                     >
                                         <Undo2 />
+                                        <span className="tooltip">مستقل حذف کریں</span>
                                     </button>
                                 </td>
                             </tr>

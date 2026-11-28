@@ -30,7 +30,9 @@ export default function EntryFormModal({ isRemaining }: Props) {
   const [, setType] = useAtom(alertTypeAtom);
   const [, setMessage] = useAtom(alertMessageAtom);
 
-  const isDisabled = !formData.name || Number(formData.total) < 0 || Number(formData.advance) < 0 || Number(formData.advance) > Number(formData.total);
+  const isDisabled = remainingPlusValue
+    ? !(Number(formData.remainingPlus) > 0 && Number(formData.remainingPlus) <= (editingEntry?.remaining ?? 0))
+    : !formData.name || Number(formData.total) < 0 || Number(formData.advance) < 0 || Number(formData.advance) > Number(formData.total);
 
   useEffect(() => {
     if (editingEntry) {
@@ -215,7 +217,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
       >
         <div className="modal-header">
           <h2 className="modal-title">
-            {editingEntry ? 'اندراج میں ترمیم کریں' : 'نیا اندراج'}
+            {remainingPlusValue ? 'بقیہ رقم کی ادائیگی' : editingEntry ? 'اندراج میں ترمیم کریں' : 'نیا اندراج'}
           </h2>
           <button type="button" className="modal-close" onClick={handleClose} aria-label="Close Modal">
             <X />
@@ -223,36 +225,48 @@ export default function EntryFormModal({ isRemaining }: Props) {
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="name" className="form-label">نام</label>
-            <input
-              type="text"
-              aria-label="Customer Name"
-              id="name"
-              className="form-input"
-              value={formData.name}
-              onChange={(e) => handleChange('name', e.target.value)}
-              placeholder="گاہک کا نام"
-              autoFocus
-              required
-            />
-          </div>
+          {!remainingPlusValue ? (
+            <>
+              <div className="form-group">
+                <label htmlFor="name" className="form-label">نام</label>
+                <input
+                  type="text"
+                  aria-label="Customer Name"
+                  id="name"
+                  className="form-input"
+                  value={formData.name}
+                  onChange={(e) => handleChange('name', e.target.value)}
+                  placeholder="گاہک کا نام"
+                  autoFocus
+                  required
+                />
+              </div>
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="mobileNumber">
-              موبائل نمبر
-            </label>
-            <input
-              type="tel"
-              aria-label="Customer Mobile Number"
-              id="mobileNumber"
-              className="form-input"
-              pattern="[0-9]{4}-[0-9]{7}"
-              value={formData.mobileNumber}
-              onChange={(e) => handleChange('mobileNumber', e.target.value)}
-              placeholder="0300-1234567"
-            />
-          </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="mobileNumber">
+                  موبائل نمبر
+                </label>
+                <input
+                  type="tel"
+                  aria-label="Customer Mobile Number"
+                  id="mobileNumber"
+                  className="form-input"
+                  pattern="[0-9]{4}-[0-9]{7}"
+                  value={formData.mobileNumber}
+                  onChange={(e) => handleChange('mobileNumber', e.target.value)}
+                  placeholder="0300-1234567"
+                />
+              </div>
+            </>
+          ) : (
+            <div className="form-group">
+              <label className="form-label">نام</label>
+              <div className="form-input" style={{ display: 'flex', alignItems: 'center', background: 'var(--bg-primary)', color: 'var(--text-secondary)' }}>
+                {formData.name}
+                {formData.mobileNumber ? ` — ${formData.mobileNumber}` : ''}
+              </div>
+            </div>
+          )}
 
           {
             !remainingPlusValue ?
@@ -313,6 +327,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
                     aria-label="Additional Payment"
                     id="remainingPlus"
                     className="form-input"
+                    autoFocus
                     onChange={(e) => handleChange('remainingPlus', e.target.value)}
                     placeholder="0"
                     min="0"
@@ -322,20 +337,22 @@ export default function EntryFormModal({ isRemaining }: Props) {
               </div>
           }
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="note">
-              نوٹ
-            </label>
-            <input
-              type="text"
-              aria-label="Additional Note"
-              id="note"
-              className="form-input"
-              value={formData.note}
-              onChange={(e) => handleChange('note', e.target.value)}
-              placeholder="اضافی نوٹ"
-            />
-          </div>
+          {!remainingPlusValue && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="note">
+                نوٹ
+              </label>
+              <input
+                type="text"
+                aria-label="Additional Note"
+                id="note"
+                className="form-input"
+                value={formData.note}
+                onChange={(e) => handleChange('note', e.target.value)}
+                placeholder="اضافی نوٹ"
+              />
+            </div>
+          )}
 
           <div className="form-group">
             <label className="form-label">ادائیگی کا طریقہ</label>
@@ -367,10 +384,10 @@ export default function EntryFormModal({ isRemaining }: Props) {
 
           <div className="form-actions">
             <button type="button" className="btn btn-secondary" onClick={handleClose} aria-label="Cancel">
-              منسوخ
+              <span className="urdu-btn-text">منسوخ</span>
             </button>
             <button disabled={isDisabled} type="submit" className={`btn ${isDisabled ? 'btn-disabled' : 'btn-primary'}`} aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
-              {editingEntry ? 'محفوظ کریں' : 'شامل کریں'}
+              <span className="urdu-btn-text">{editingEntry ? 'محفوظ کریں' : 'شامل کریں'}</span>
             </button>
           </div>
         </form>

@@ -1,9 +1,7 @@
-/* Base */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+/* Base — NOTE: this file is imported by global.css, so every selector here
+   must stay scoped to the invoice (.invoice-wrapper / .invoice-container).
+   Bare element selectors (table, td, select, *) leak into the whole app
+   and were a hidden source of design inconsistencies. */
 
 .invoice-wrapper {
     font-family: Arial, Helvetica, sans-serif;
@@ -57,6 +55,8 @@
 }
 
 .invoice {
+    display: inline-block;
+    text-align: center;
     padding: 10px 14px;
     background: #4a5568;
     color: white;
@@ -138,12 +138,12 @@
 }
 
 /* Table */
-table {
+.invoice-container table {
     width: 100%;
     border-collapse: collapse;
 }
 
-th {
+.invoice-container th {
     text-align: left;
     padding: 15px 20px;
     font-size: 13px;
@@ -152,15 +152,15 @@ th {
     border-bottom: 1px solid #ccc;
 }
 
-td {
+.invoice-container td {
     padding: 12px 20px;
     font-size: 14px;
     border-bottom: 1px solid #e0e0e0;
     vertical-align: middle;
 }
 
-td input,
-td select {
+.invoice-container td input,
+.invoice-container td select {
     width: 100%;
     border: 1px solid transparent;
     font-size: 14px;
@@ -169,27 +169,53 @@ td select {
     padding: 4px;
 }
 
-td input:focus,
-td select:focus {
+.invoice-container td input:focus {
     border: 1px solid #ccc;
     outline: none;
     background: #fafafa;
 }
 
-select {
+/* Category dropdown — custom styled: visible border, rounded corners and
+   its own chevron, so it reads as a dropdown instead of plain text (the
+   native arrow is removed by appearance:none below). */
+.invoice-container td select {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234a5568' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px;
+    padding: 6px 32px 6px 8px;
+    line-height: 1.4;
+    color: #333;
+    cursor: pointer;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-optgroup {
+.invoice-container td select:hover {
+    border-color: #a0aec0;
+    background-color: #f7fafc;
+}
+
+.invoice-container td select:focus {
+    border-color: #3B82F6;
+    outline: none;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px #DBEAFE;
+}
+
+.invoice-container optgroup {
     font-size: 13px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
 
-input[type="number"]::-webkit-outer-spin-button,
-input[type="number"]::-webkit-inner-spin-button {
+.invoice-container input[type="number"]::-webkit-outer-spin-button,
+.invoice-container input[type="number"]::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
 }
@@ -272,13 +298,14 @@ input[type="number"]::-webkit-inner-spin-button {
 /* Buttons */
 .add-row-btn {
     margin: 10px 20px;
-    padding: 6px 16px;
+    height: 36px;
+    padding: 0 16px;
     background: #4a5568;
     color: white;
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .add-row-btn:hover {
@@ -286,13 +313,18 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .delete-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
     background: #e53e3e;
     color: white;
     border: none;
-    padding: 2px 10px;
-    border-radius: 3px;
+    padding: 0;
+    border-radius: 6px;
     cursor: pointer;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1;
 }
 
@@ -300,26 +332,27 @@ input[type="number"]::-webkit-inner-spin-button {
     background: #c53030;
 }
 
-.actions {
+.invoice-wrapper .actions {
     margin-top: 30px;
     text-align: center;
 }
 
-.actions button {
+.invoice-wrapper .actions button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     line-height: 1;
-    padding: 10px 24px;
+    height: 42px;
+    padding: 0 24px;
     margin: 0 8px;
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
     cursor: pointer;
     font-size: 14px;
 }
 
-.actions button svg {
+.invoice-wrapper .actions button svg {
     display: block;
     flex-shrink: 0;
 }
@@ -355,20 +388,20 @@ input[type="number"]::-webkit-inner-spin-button {
         max-width: 100%;
     }
 
-    .actions,
+    .invoice-wrapper .actions,
     .add-row-btn,
     .delete-btn {
         display: none !important;
     }
 
-    input,
-    select {
+    .invoice-container input,
+    .invoice-container select {
         border: none !important;
         background: transparent !important;
     }
 
-    input:focus,
-    select:focus {
+    .invoice-container input:focus,
+    .invoice-container select:focus {
         outline: none !important;
     }
 }
@@ -380,7 +413,7 @@ input[type="number"]::-webkit-inner-spin-button {
     }
 
     .no-print,
-    .actions,
+    .invoice-wrapper .actions,
     .add-row-btn,
     .delete-btn {
         display: none !important;
@@ -395,8 +428,8 @@ input[type="number"]::-webkit-inner-spin-button {
         background: #fff !important;
     }
 
-    input,
-    select {
+    .invoice-container input,
+    .invoice-container select {
         border: none !important;
         background: transparent !important;
         outline: none !important;
@@ -405,7 +438,7 @@ input[type="number"]::-webkit-inner-spin-button {
         color: #000 !important;
     }
 
-    tr {
+    .invoice-container tr {
         page-break-inside: avoid;
     }
 
@@ -476,15 +509,19 @@ input[type="number"]::-webkit-inner-spin-button {
         -webkit-overflow-scrolling: touch;
     }
 
-    th,
-    td {
+    .invoice-container th,
+    .invoice-container td {
         padding: 8px 10px;
         font-size: 13px;
     }
 
-    td input,
-    td select {
+    .invoice-container td input,
+    .invoice-container td select {
         padding: 6px;
+    }
+
+    .invoice-container td select {
+        padding-right: 32px;
     }
 
     /* Make measure inputs smaller */

@@ -1,10 +1,10 @@
 import { useState, useRef, type ChangeEvent, type FormEvent } from "react";
 import { useSetting } from "@/hooks/useSetting";
-import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle } from "lucide-react";
+import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut } from "lucide-react";
 import Logo from "../assets/Logo.webp";
 import { useAtomValue } from 'jotai';
 import { userAtom } from '@/store/atoms';
-import { changeUserEmail, changeUserPassword, updateUserProfile } from '@/hooks/useAuth';
+import { changeUserEmail, changeUserPassword, signOutUser, updateUserProfile } from '@/hooks/useAuth';
 
 export default function Settings() {
     const user = useAtomValue(userAtom);
@@ -19,6 +19,16 @@ export default function Settings() {
     const [accountError, setAccountError] = useState('');
     const [accountMessages, setAccountMessages] = useState<string[]>([]);
     const [accountSaving, setAccountSaving] = useState(false);
+
+    const [signOutError, setSignOutError] = useState('');
+    const handleSignOut = async () => {
+        setSignOutError('');
+        try {
+            await signOutUser();
+        } catch (error) {
+            setSignOutError(error instanceof Error ? error.message : 'Could not sign out.');
+        }
+    };
 
     const passwordTouched = currentPassword !== '' || newPassword !== '' || confirmPassword !== '';
     const accountDirty =
@@ -70,7 +80,7 @@ export default function Settings() {
             if (wantsEmail) {
                 await changeUserEmail(newEmail);
                 setNewEmail('');
-                messages.push('Email change requested — open the confirmation link sent to your new inbox (and your current inbox, if asked) to finish it.');
+                messages.push('Email change requested — confirmation links were sent to BOTH your current email and your new email. You must click the link in both inboxes, otherwise your login email will not change. If you cannot find them, check your spam/junk folder.');
             }
             if (passwordTouched) {
                 await changeUserPassword(currentPassword, newPassword);
@@ -331,7 +341,7 @@ export default function Settings() {
                     justify-content: center;
                     gap: 8px;
                     height: 42px;
-                    padding: 0 18px;
+                    padding: 0 20px;
                     border-radius: 8px;
                     font-size: 14px;
                     font-weight: 500;
@@ -470,8 +480,10 @@ export default function Settings() {
                     display: flex;
                     align-items: center;
                     gap: 6px;
+                    font-family: var(--font-ui);
                     font-size: 13px;
                     font-weight: 600;
+                    line-height: 1;
                     color: var(--text-secondary);
                     text-transform: uppercase;
                     letter-spacing: 0.3px;
@@ -613,15 +625,6 @@ export default function Settings() {
 
                             {profilePic !== null && (
                                 <button
-                                    className="btn btn-secondary btn-sm"
-                                    onClick={() => setProfilePic(null)}
-                                >
-                                    <Camera size={14} /> Use Default Picture
-                                </button>
-                            )}
-
-                            {profilePic !== null && (
-                                <button
                                     className="btn btn-danger btn-sm"
                                     onClick={handleRemoveImage}
                                 >
@@ -675,7 +678,7 @@ export default function Settings() {
                         </div>
                     </div>
                     <p className="form-hint" style={{ marginTop: "10px" }}>
-                        For security, Roznamcha emails a confirmation link before the change takes effect. Your email stays the same until you open that link.
+                        For security, Roznamcha sends a confirmation link to both your current email and your new email, and both links must be clicked. Your login email stays the same until then.
                     </p>
 
                     <h4 className="form-subheading"><Save size={15} /> Change password (optional)</h4>
@@ -753,6 +756,18 @@ export default function Settings() {
                         }}
                     />
                 )}
+            </div>
+
+            {/* Sign Out */}
+            <div className="settings-card">
+                <h3 className="card-title"><LogOut size={18} /> Sign Out</h3>
+                <p className="form-hint" style={{ marginBottom: "14px" }}>
+                    Signed in as {user?.email}. Sign out of Roznamcha on this device.
+                </p>
+                {signOutError && <p role="alert" className="auth-error">{signOutError}</p>}
+                <button className="btn btn-danger" type="button" onClick={handleSignOut}>
+                    <LogOut size={14} /> Sign Out
+                </button>
             </div>
         </div>
     );

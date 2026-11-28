@@ -164,10 +164,10 @@ export default function EntryFormModalCs() {
 
                     <div className="form-actions">
                         <button type="button" className="btn btn-secondary" onClick={handleClose} aria-label="Cancel">
-                            منسوخ
+                            <span className="urdu-btn-text">منسوخ</span>
                         </button>
                         <button type="submit" className="btn btn-primary" aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
-                            {editingEntry ? 'محفوظ کریں' : 'شامل کریں'}
+                            <span className="urdu-btn-text">{editingEntry ? 'محفوظ کریں' : 'شامل کریں'}</span>
                         </button>
                     </div>
                 </form>

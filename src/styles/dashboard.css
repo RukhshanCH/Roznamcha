@@ -22,7 +22,7 @@
 
 .dashboard-header h1 {
   margin: 0;
-  font-size: 2.25rem;
+  font-size: 2rem;
   letter-spacing: -0.03em;
 }
 
@@ -39,12 +39,19 @@
 }
 
 .dashboard-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
   background: #f3f4f6;
   border: 1px solid transparent;
   border-radius: 8px;
   color: var(--text-primary);
-  padding: 10px 18px;
+  padding: 0 18px;
+  font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
   transition: all 0.2s ease;
 }
 
@@ -82,12 +89,21 @@
 }
 
 .dashboard-range-input {
+  height: 42px;
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   border-radius: 8px;
-  padding: 12px 14px;
-  font-size: 1rem;
+  padding: 0 14px;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
   color: var(--text-primary);
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.dashboard-range-input:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-blue-light);
 }
 
 .dashboard-summary-grid {

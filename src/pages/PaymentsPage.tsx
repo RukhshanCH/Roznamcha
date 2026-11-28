@@ -76,6 +76,17 @@ export default function PaymentsPage() {
     setSelectedDate(e.target.value);
   };
 
+  // All Data leaves the date field showing its old value (usually today),
+  // so picking that same date in the calendar fires no change event and
+  // the page stays stuck on all records. Clicking or focusing the field
+  // while All Data is on therefore exits All Data immediately and loads
+  // the records for the date the field already shows.
+  const handleDateClick = async () => {
+    if (!showAll) return;
+    setShowAll(false);
+    setPayments(await getEntriesByDatePy(selectedDate));
+  };
+
   const downloadPDF = async () => {
     if (!pdfRef.current) return;
 
@@ -225,6 +236,8 @@ export default function PaymentsPage() {
               id="datePickerPy"
               value={selectedDate}
               onChange={handleDateChange}
+              onClick={handleDateClick}
+              onFocus={handleDateClick}
             />
           </div>
           <button type="button" aria-label="Download All Data" className="print-btn" onClick={handlegetAll}>

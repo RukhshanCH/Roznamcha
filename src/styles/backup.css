@@ -17,7 +17,7 @@
   width: 400px;
   max-width: 90%;
   background: #fff;
-  border-radius: 18px;
+  border-radius: 16px;
   padding: 24px;
   box-shadow: 0 20px 50px rgba(0,0,0,.2);
 
@@ -37,10 +37,20 @@
 }
 
 .date-group input {
-  padding: 12px;
-  border: 1px solid #ddd;
-  border-radius: 10px;
-  font-size: 15px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.date-group input:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-blue-light);
 }
 
 .modal-actions {

@@ -173,6 +173,17 @@ export default function RoznamchaPage() {
     setSelectedDate(e.target.value);
   };
 
+  // All Data leaves the date field showing its old value (usually today),
+  // so picking that same date in the calendar fires no change event and
+  // the page stays stuck on all records. Clicking or focusing the field
+  // while All Data is on therefore exits All Data immediately and loads
+  // the records for the date the field already shows.
+  const handleDateClick = async () => {
+    if (!showAll) return;
+    setShowAll(false);
+    setEntries(await getEntriesByDate(selectedDate));
+  };
+
   const generatePDFBlob = async (): Promise<Blob> => {
     if (!printRef.current) throw new Error("Print element not found");
 
@@ -368,6 +379,8 @@ export default function RoznamchaPage() {
               value={selectedDate}
               aria-label="Select Date"
               onChange={handleDateChange}
+              onClick={handleDateClick}
+              onFocus={handleDateClick}
             />
           </div>
           <button type="button" className="print-btn" onClick={handlegetAll} aria-label="Get All Data">

@@ -70,12 +70,18 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         if (signInError) throw signInError;
       }
     } catch (authError) {
+      const errorCode = (authError as { code?: string } | null)?.code;
+      const errorMessage = authError instanceof Error ? authError.message : '';
+      const isUnregisteredEmail =
+        errorCode === 'otp_disabled' || /signups not allowed for otp/i.test(errorMessage);
       setError(
-        mode === 'magic'
-          ? 'Could not request a sign-in link. Please try again later.'
-          : mode === 'reset'
-            ? 'Could not request password recovery. Please try again later.'
-            : authError instanceof Error ? authError.message : 'Could not complete authentication.',
+        mode === 'magic' && isUnregisteredEmail
+          ? 'This email is not registered. Create an account first (use "Create account" below), then request a sign-in link.'
+          : mode === 'magic'
+            ? 'Could not request a sign-in link. Please try again later.'
+            : mode === 'reset'
+              ? 'Could not request password recovery. Please try again later.'
+              : authError instanceof Error ? authError.message : 'Could not complete authentication.',
       );
     } finally {
       setSending(false);

@@ -212,7 +212,7 @@ export default function DashboardPage() {
               className={type === rangeType ? "dashboard-tab active" : "dashboard-tab"}
               onClick={() => setRangeType(type)}
             >
-              {type === "weekly" ? "ہفتہ وار" : type === "monthly" ? "ماہانہ" : "کسٹم"}
+              <span className="urdu-btn-text">{type === "weekly" ? "ہفتہ وار" : type === "monthly" ? "ماہانہ" : "کسٹم"}</span>
             </button>
           ))}
         </div>
