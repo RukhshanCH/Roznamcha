@@ -31,13 +31,16 @@ export default function ExpensesPage() {
     );
   }), [expenses, search]);
 
-  const refreshEntries = async () => {
+  // See RoznamchaPage: must stay useCallback — it is a dependency of the
+  // load effect; a plain function recreates every render and loops
+  // fetch -> setState -> render -> fetch (visible as table/card flicker).
+  const refreshEntries = useCallback(async () => {
     if (showAll) {
       setExpenses(await getExpenses());
     } else {
       setExpenses(await getEntriesByDateEx(selectedDate));
     }
-  };
+  }, [showAll, selectedDate, setExpenses]);
 
   // Load data
   useEffect(() => {
@@ -51,6 +54,8 @@ export default function ExpensesPage() {
     };
 
     loadEntries();
+    window.addEventListener('roznamcha:data-changed', loadEntries);
+    return () => window.removeEventListener('roznamcha:data-changed', loadEntries);
   }, [selectedDate, showAll, search, setExpenses, refreshEntries]);
 
   const handleAddNew = () => {
@@ -67,10 +72,18 @@ export default function ExpensesPage() {
     setExpenses(await getExpenses())
   }
 
+  // While All Data is on, the date field is rendered EMPTY
+  // (value={showAll ? "" : selectedDate}). That way, picking any date in
+  // the calendar — even the same date that was showing before — is a real
+  // value change and fires onChange below. (Picking the already-shown
+  // date would otherwise fire nothing, leaving the page stuck on all
+  // records; and loading on field-click would fire before the user has
+  // picked anything.)
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setShowAll(false);
     setSelectedDate(e.target.value);
   };
+
 
   const downloadPDF = async () => {
     if (!pdfRef.current) return;
@@ -241,7 +254,7 @@ export default function ExpensesPage() {
               type="date"
               aria-label="Select Date"
               id="datePickerEx"
-              value={selectedDate}
+              value={showAll ? "" : selectedDate}
               onChange={handleDateChange}
             />
           </div>

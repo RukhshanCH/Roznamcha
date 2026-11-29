@@ -32,6 +32,9 @@ export default function RoznamchaPage() {
     "companyName",
     "Company Name"
   );
+  const [businessAddress] = useSetting("businessAddress", "");
+  const [businessPhone] = useSetting("businessPhone", "");
+  const [businessEmail] = useSetting("businessEmail", "");
   const printRef = useRef<HTMLDivElement>(null);
 
   // ─── Inject Urdu font globally ───
@@ -80,13 +83,19 @@ export default function RoznamchaPage() {
     );
   }), [entriesEx, search]);
 
-  const refreshEntries = async () => {
+  // useCallback is load-bearing here: the load effect below lists
+  // refreshEntries as a dependency. As a plain function it was recreated
+  // on every render, so the effect refetched after EVERY render and each
+  // fetch set a fresh array -> re-render -> refetch ... a fetch/render
+  // loop that made the table and summary cards flicker, worst around
+  // All Data clicks and date changes.
+  const refreshEntries = useCallback(async () => {
     if (showAll) {
       setEntries(await getAllEntries());
     } else {
       setEntries(await getEntriesByDate(selectedDate));
     }
-  };
+  }, [showAll, selectedDate, setEntries]);
 
   useEffect(() => {
     const loadEntries = async () => {
@@ -97,6 +106,8 @@ export default function RoznamchaPage() {
       await refreshEntries();
     };
     loadEntries();
+    window.addEventListener('roznamcha:data-changed', loadEntries);
+    return () => window.removeEventListener('roznamcha:data-changed', loadEntries);
   }, [selectedDate, showAll, search, setEntries, refreshEntries]);
 
   const summary = useMemo(() => {
@@ -163,10 +174,18 @@ export default function RoznamchaPage() {
     setRemainigPlus(false);
   };
 
+  // While All Data is on, the date field is rendered EMPTY
+  // (value={showAll ? "" : selectedDate}). That way, picking any date in
+  // the calendar — even the same date that was showing before — is a real
+  // value change and fires onChange below. (Picking the already-shown
+  // date would otherwise fire nothing, leaving the page stuck on all
+  // records; and loading on field-click would fire before the user has
+  // picked anything.)
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setShowAll(false);
     setSelectedDate(e.target.value);
   };
+
 
   const generatePDFBlob = async (): Promise<Blob> => {
     if (!printRef.current) throw new Error("Print element not found");
@@ -360,7 +379,7 @@ export default function RoznamchaPage() {
             <CalendarDays />
             <input
               type="date"
-              value={selectedDate}
+              value={showAll ? "" : selectedDate}
               aria-label="Select Date"
               onChange={handleDateChange}
             />
@@ -401,6 +420,9 @@ export default function RoznamchaPage() {
           <Suspense fallback={null}>
             <PrintableRoznamcha
               companyName={companyName}
+              businessAddress={businessAddress}
+              businessPhone={businessPhone}
+              businessEmail={businessEmail}
               selectedDate={selectedDate}
               summary={summary}
               transactions={filteredTransactions}

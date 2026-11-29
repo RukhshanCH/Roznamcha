@@ -281,11 +281,78 @@ input[type="number"] {
   /* gap: 10px; */
 }
 
+.sync-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font: 0.75rem var(--font-ui);
+  margin-inline: 8px;
+  position: relative;
+}
+
+.sync-status-error,
+.sync-status-conflict {
+  color: var(--badge-red);
+}
+
+.sync-status-offline,
+.sync-status-pending {
+  color: var(--accent-gold);
+}
+
+.sync-status-retry,
+.sync-conflicts button {
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent-blue-light);
+  color: var(--accent-blue-hover);
+  cursor: pointer;
+  padding: 5px 8px;
+  font: inherit;
+}
+
+.sync-conflicts summary {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.sync-conflicts ul {
+  position: absolute;
+  z-index: 80;
+  inset-inline-start: 0;
+  top: calc(100% + 8px);
+  width: min(460px, 90vw);
+  max-height: 60vh;
+  overflow: auto;
+  list-style: none;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow-hover);
+  padding: 12px;
+}
+
+.sync-conflicts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.sync-conflicts p {
+  color: var(--badge-red);
+}
+
 .header-btn {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 8px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -296,6 +363,11 @@ input[type="number"] {
 
 .header-btn:hover {
   background-color: #F3F4F6;
+}
+
+.header-btn svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .search-bar {
@@ -452,7 +524,7 @@ input[type="number"] {
 
 .page-title-right {
   display: flex;
-  flex-wrap: balance;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
 }
@@ -461,7 +533,8 @@ input[type="number"] {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  height: 42px;
+  padding: 0 14px;
   background: white;
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -469,17 +542,30 @@ input[type="number"] {
   font-family: var(--font-ui);
   font-size: 0.875rem;
   color: var(--text-primary);
-  transition: border-color 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .date-picker-btn:hover {
   border-color: var(--accent-blue);
 }
 
+.date-picker-btn:focus-within {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-blue-light);
+}
+
+.date-picker-btn label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
 .date-picker-btn svg {
   width: 16px;
   height: 16px;
   color: var(--text-secondary);
+  display: block;
+  flex-shrink: 0;
 }
 
 .date-picker-btn input[type="date"] {
@@ -492,53 +578,91 @@ input[type="number"] {
   outline: none;
 }
 
+/* The wrapper already shows a custom calendar icon, so the input's native
+   picker indicator would render a second, duplicate calendar icon. */
+.date-picker-btn input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+/* Every date field opens its picker from a click anywhere on the field
+   (see src/lib/datePickerClick.ts), so the whole field is a click target. */
+input[type="date"] {
+  cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
 .print-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  line-height: 1;
   gap: 8px;
-  padding: 10px 20px;
-  background: var(--accent-blue);
+  height: 42px;
+  padding: 0 20px;
+  background: linear-gradient(135deg, #3B82F6, #2563EB);
   color: white;
   border: none;
   border-radius: 8px;
   cursor: pointer;
   font-family: var(--font-primary);
   font-size: 0.875rem;
-  transition: background-color 150ms ease;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .print-btn:hover {
-  background: var(--accent-blue-hover);
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+}
+
+.print-btn:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .print-btn svg {
   width: 16px;
   height: 16px;
-  margin-top: 6px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .pdf-btn {
-  padding: 12px 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  line-height: 1;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   color: #fff;
   border: none;
   border-radius: 8px;
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .pdf-btn:hover {
-  background: #b91c1c;
-  transform: translateY(-2px);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 
 .pdf-btn:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.98);
+}
+
+.pdf-btn.download-btn:hover {
+  background: #b91c1c;
 }
 
 .pdf-btn svg {
-  transform: translateY(3px);
+  display: block;
   flex-shrink: 0;
 }
 
@@ -895,7 +1019,10 @@ input[type="number"] {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
@@ -927,18 +1054,20 @@ input[type="number"] {
 
 .form-input {
   width: 100%;
-  padding: 10px 14px;
+  height: 42px;
+  padding: 0 14px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   font-family: var(--font-ui);
   font-size: 0.875rem;
   color: var(--text-primary);
-  transition: border-color 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
   outline: none;
 }
 
 .form-input:focus {
   border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-blue-light);
 }
 
 .form-input::placeholder {
@@ -975,6 +1104,29 @@ input[type="number"] {
   line-height: 1;
 
   box-sizing: border-box;
+  gap: 8px;
+}
+
+.btn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* Urdu (Noto Nastaliq) button text: the font's ink mass sits ~5px below
+   the line-box centre while its bounding box stays centred, so next to a
+   centred icon the label reads as "dropped". One single compensation for
+   every Urdu-labelled button — measured in Chromium: at -5px the ink
+   centroid of the label matches the icon's (20.1 vs 21.9 in a 42px button,
+   button centre 21). Never reintroduce per-button margin/translate hacks;
+   this rule is the only place this offset lives. */
+.print-btn > span,
+.add-entry-btn > span,
+.urdu-btn-text {
+  transform: translateY(-5px);
+}
+
+.urdu-btn-text {
+  display: inline-block;
 }
 
 .btn:hover {
@@ -982,15 +1134,40 @@ input[type="number"] {
 }
 
 .btn-primary {
-  background: var(--accent-blue);
+  background: linear-gradient(135deg, #3B82F6, #2563EB);
   color: white;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+  opacity: 1;
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .btn-secondary {
   background: #F3F4F6;
   color: var(--text-primary);
   cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background: #E5E7EB;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  opacity: 1;
+}
+
+.btn-secondary:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .btn-disabled {
@@ -1008,21 +1185,34 @@ input[type="number"] {
 }
 
 .export-btn {
-  background-color: var(--accent-blue);
+  background: linear-gradient(135deg, #3B82F6, #2563EB);
   color: white;
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .export-btn:hover {
-  background-color: var(--accent-blue-hover);
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+  opacity: 1;
 }
 
 .import-btn {
   background-color: var(--accent-green);
   color: white;
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .import-btn:hover {
   background-color: var(--accent-green-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(4, 120, 87, 0.3);
+  opacity: 1;
+}
+
+.export-btn:active,
+.import-btn:active {
+  transform: translateY(0) scale(0.98);
 }
 
 /* TOOLTIP */
@@ -1070,10 +1260,13 @@ input[type="number"] {
 
 /* Add Entry Button */
 .add-entry-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  line-height: 1;
   gap: 8px;
-  padding: 7px 15px;
+  height: 42px;
+  padding: 0 20px;
   background: var(--accent-green);
   color: white;
   border: none;
@@ -1081,22 +1274,26 @@ input[type="number"] {
   cursor: pointer;
   font-family: var(--font-primary);
   font-size: 0.875rem;
-  transition: background-color 150ms ease;
   margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(4, 120, 87, 0.25);
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .add-entry-btn:hover {
   background: #059669;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(4, 120, 87, 0.3);
+}
+
+.add-entry-btn:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .add-entry-btn svg {
   width: 16px;
   height: 16px;
-  margin-top: 4px;
-}
-
-.add-entry-btn span {
-  transform: translateY(-3px);
+  display: block;
+  flex-shrink: 0;
 }
 
 /* Action Buttons in Table */
@@ -1110,7 +1307,9 @@ input[type="number"] {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 6px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1133,6 +1332,33 @@ input[type="number"] {
 .action-btn svg {
   width: 16px;
   height: 16px;
+}
+
+/* Table action icons use the same tooltip as the PDF / Share buttons:
+   a dark bubble above the icon on hover or keyboard focus. (The base
+   .tooltip style is shared; only the placement differs.) */
+.action-btn {
+  position: relative;
+}
+
+.action-btn .tooltip {
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%) translateY(4px);
+  font-family: var(--font-primary);
+  font-size: 12px;
+  padding: 6px 10px;
+  z-index: 30;
+}
+
+.action-btn:hover .tooltip,
+.action-btn:focus-visible .tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
 }
 
 /* ===== Animations ===== */

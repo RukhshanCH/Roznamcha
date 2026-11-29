@@ -93,16 +93,16 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
                                         <button
                                             className="action-btn edit"
                                             onClick={() => handleEdit(entry)}
-                                            title="ترمیم"
-                                        >
+                                            >
                                             <Pencil />
+                                            <span className="tooltip">ترمیم</span>
                                         </button>
                                         <button
                                             className="action-btn delete"
                                             onClick={() => onDeleteClick(entry)}
-                                            title="حذف"
-                                        >
+                                            >
                                             <Trash2 />
+                                            <span className="tooltip">حذف</span>
                                         </button>
                                     </div>
                                 )}

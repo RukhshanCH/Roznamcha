@@ -92,6 +92,8 @@ export default function DashboardPage() {
     };
 
     void loadData();
+    window.addEventListener('roznamcha:data-changed', loadData);
+    return () => window.removeEventListener('roznamcha:data-changed', loadData);
   }, [startDate, endDate]);
 
   const total = useMemo(() => data.reduce((sum, d) => sum + d.count, 0), [data]);
@@ -210,7 +212,7 @@ export default function DashboardPage() {
               className={type === rangeType ? "dashboard-tab active" : "dashboard-tab"}
               onClick={() => setRangeType(type)}
             >
-              {type === "weekly" ? "ہفتہ وار" : type === "monthly" ? "ماہانہ" : "کسٹم"}
+              <span className="urdu-btn-text">{type === "weekly" ? "ہفتہ وار" : type === "monthly" ? "ماہانہ" : "کسٹم"}</span>
             </button>
           ))}
         </div>

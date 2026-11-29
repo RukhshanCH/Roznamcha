@@ -56,7 +56,7 @@ const Modal = ({ title, submitText, handleSubmit, children, type = "button", ari
                                 type="button"
                                 aria-label="Cancel"
                             >
-                                منسوخ
+                                <span className="urdu-btn-text">منسوخ</span>
                             </button>
 
                             <button
@@ -66,7 +66,7 @@ const Modal = ({ title, submitText, handleSubmit, children, type = "button", ari
                                 aria-label={ariaLabel}
                                 autoFocus
                             >
-                                {submitText}
+                                <span className="urdu-btn-text">{submitText}</span>
                             </button>
                         </div>
                     </div>

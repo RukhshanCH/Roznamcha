@@ -1,22 +1,12 @@
-import React, { useState, useCallback, useRef, useEffect } from "react";
+import React, { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { buildInvoiceCatalog, DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
 import { generateInvoiceNumber, initDB, saveInvoiceCounter } from '@/db/roznamcha';
 import { useSetting } from "@/hooks/useSetting";
-import { User } from "lucide-react";
+import Logo from "../assets/Logo.webp";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════
-
-interface FlexOption {
-  value: string;
-  label: string;
-  price: number;
-}
-
-interface FlexGroup {
-  group: string;
-  options: FlexOption[];
-}
 
 interface InvoiceItem {
   id: number;
@@ -37,40 +27,8 @@ interface NextInvoice {
 // DATA & CONFIG
 // ═══════════════════════════════════════════════════════════════
 
-const FLEX_GROUPS: FlexGroup[] = [
-  {
-    group: "China Flex",
-    options: [
-      { value: "china-240", label: "240 gram", price: 30 },
-      { value: "china-220", label: "220 gram", price: 25 },
-      { value: "china-200", label: "200 gram", price: 22 },
-    ],
-  },
-  {
-    group: "Star Flex",
-    options: [
-      { value: "star-400", label: "400 gram", price: 70 },
-      { value: "star-350", label: "350 gram", price: 50 },
-      { value: "star-300", label: "300 gram", price: 40 },
-    ],
-  },
-  {
-    group: "Others",
-    options: [
-      { value: "One Way Vision", label: "One Way Vision", price: 150 },
-      { value: "Vinyl", label: "Vinyl", price: 150 },
-      { value: "Back Light", label: "Back Light", price: 150 },
-      { value: "Reflector", label: "Reflector", price: 150 },
-    ],
-  },
-];
-
-const PRICE_MAP: Record<string, number> = {};
-FLEX_GROUPS.forEach((g) =>
-  g.options.forEach((o) => (PRICE_MAP[o.value] = o.price))
-);
-
-const DEFAULT_FLEX = "china-220";
+/* The item catalogue (groups, names, prices) is a per-shop setting —
+   see src/lib/invoiceItems.ts and Settings → Invoice Items. */
 
 // ═══════════════════════════════════════════════════════════════
 // COMPONENT
@@ -79,6 +37,37 @@ const DEFAULT_FLEX = "china-220";
 const Invoice: React.FC = () => {
   const pdfRef = useRef<HTMLDivElement>(null);
   const [profilePic] = useSetting<string | null>("profilePic", null);
+  const [companyName] = useSetting("companyName", "Company Name");
+  const [businessAddress] = useSetting("businessAddress", "");
+  const [businessPhone] = useSetting("businessPhone", "");
+  const [businessEmail] = useSetting("businessEmail", "");
+
+  // ── Item catalogue + pricing mode (per-shop settings) ──────
+  const [storedItems, , invoiceItemsLoading] = useSetting<InvoiceItemGroup[]>("invoiceItems", DEFAULT_INVOICE_GROUPS);
+  const [pricingMode] = useSetting<InvoicePricingMode>("invoicePricingMode", "area");
+  const [storedCharges] = useSetting<string[]>("invoiceExtraCharges", DEFAULT_EXTRA_CHARGES);
+  const extraCharges = useMemo(() => sanitizeExtraCharges(storedCharges), [storedCharges]);
+  const catalog = useMemo(() => buildInvoiceCatalog(storedItems), [storedItems]);
+  const PRICE_MAP = catalog.priceMap;
+  const DEFAULT_FLEX = catalog.defaultValue;
+  const itemsTouchedRef = useRef(false);
+
+  // The first row starts from the built-in defaults (today's behaviour);
+  // once the shop's saved catalogue has loaded, swap the untouched first
+  // row to the shop's first item.
+  useEffect(() => {
+    if (invoiceItemsLoading || itemsTouchedRef.current) return;
+    setItems([
+      {
+        id: 1,
+        description: catalog.defaultValue,
+        quantity: 1,
+        unitPrice: catalog.defaultPrice,
+        measure1: 0,
+        measure2: 0,
+      },
+    ]);
+  }, [invoiceItemsLoading, catalog]);
 
   // ── Invoice number lifecycle ───────────────────────────────
   const [nextInvoice, setNextInvoice] = useState<NextInvoice | null>(null);
@@ -108,7 +97,7 @@ const Invoice: React.FC = () => {
   const [issueDate, setIssueDate] = useState<string>(todayStr);
   const [clientName, setClientName] = useState<string>("");
   const [contactNo, setContactNo] = useState<string>("");
-  const [designing, setDesigning] = useState<string>("0");
+  const [extraAmounts, setExtraAmounts] = useState<Record<string, string>>({});
   const [paid, setPaid] = useState<string>("0");
 
   // ── Items state ────────────────────────────────────────────
@@ -126,19 +115,24 @@ const Invoice: React.FC = () => {
 
   // ── Derived totals ─────────────────────────────────────────
   const calculateRowAmount = useCallback((item: InvoiceItem): number => {
+    if (pricingMode === "piece") {
+      return item.unitPrice * item.quantity;
+    }
     const area = item.measure1 * item.measure2;
     return item.unitPrice * item.quantity * area;
-  }, []);
+  }, [pricingMode]);
 
   const grandTotal = items.reduce(
     (sum, item) => sum + calculateRowAmount(item),
     0
   );
-  const TotalSum = Number(grandTotal) + Number(designing);
+  const extraTotal = extraCharges.reduce((sum, label) => sum + (Number(extraAmounts[label]) || 0), 0);
+  const TotalSum = Number(grandTotal) + extraTotal;
   const Remaining = Number(TotalSum) - Number(paid);
 
   // ── Handlers ───────────────────────────────────────────────
   const addRow = () => {
+    itemsTouchedRef.current = true;
     setItems((prev) => [
       ...prev,
       {
@@ -154,6 +148,7 @@ const Invoice: React.FC = () => {
   };
 
   const deleteRow = (id: number) => {
+    itemsTouchedRef.current = true;
     setItems((prev) => {
       if (prev.length <= 1) {
         return [
@@ -182,6 +177,7 @@ const Invoice: React.FC = () => {
       if (value < 0) value = 0;
     }
 
+    itemsTouchedRef.current = true;
     setItems((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
@@ -195,6 +191,7 @@ const Invoice: React.FC = () => {
   };
 
   const handleReset = useCallback(() => {
+    itemsTouchedRef.current = true;
     setItems([
       {
         id: nextId,
@@ -209,9 +206,9 @@ const Invoice: React.FC = () => {
     setIssueDate(todayStr);
     setClientName("");
     setContactNo("");
-    setDesigning("0");
+    setExtraAmounts({});
     setPaid("0");
-  }, [nextId, todayStr]);
+  }, [nextId, todayStr, catalog]);
 
   const handlePrint = useCallback(() => {
     window.print()
@@ -346,14 +343,16 @@ const Invoice: React.FC = () => {
       <div dir="ltr" className="invoice-container" ref={pdfRef}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <div className="logo">
-            {
-              profilePic ?
-              <img src={profilePic} alt="Al-Jannat Flex" />
-              : <User size={42} />
-            }
+            <img src={profilePic ?? Logo} alt={companyName} />
           </div>
-          <div>
+          <div style={{ textAlign: "right" }}>
             <h1 className="invoice">INVOICE</h1>
+            <div style={{ marginTop: 10, fontSize: 13, lineHeight: 1.5, color: "#4a5568" }}>
+              <div style={{ fontWeight: 700, fontSize: 15, color: "#2d3748" }}>{companyName}</div>
+              {businessAddress && <div>{businessAddress}</div>}
+              {businessPhone && <div>{businessPhone}</div>}
+              {businessEmail && <div>{businessEmail}</div>}
+            </div>
           </div>
         </div>
 
@@ -405,7 +404,7 @@ const Invoice: React.FC = () => {
               <th>DESCRIPTION</th>
               <th className="qty-col">QUANTITY</th>
               <th className="price-col">UNIT PRICE</th>
-              <th className="price-col">MEASUREMENTS</th>
+              {pricingMode === "area" && <th className="price-col">MEASUREMENTS</th>}
               <th className="amount-col">AMOUNT</th>
               <th></th>
             </tr>
@@ -421,7 +420,7 @@ const Invoice: React.FC = () => {
                       updateItem(item.id, "description", e.target.value)
                     }
                   >
-                    {FLEX_GROUPS.map((group) => (
+                    {catalog.groups.map((group) => (
                       <optgroup key={group.group} label={group.group}>
                         {group.options.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -462,6 +461,7 @@ const Invoice: React.FC = () => {
                   />
                 </td>
 
+                {pricingMode === "area" && (
                 <td className="price-col">
                   <div className="measure-cell">
                     <div className="measure-row">
@@ -510,6 +510,7 @@ const Invoice: React.FC = () => {
                     </div>
                   </div>
                 </td>
+                )}
 
                 <td className="amount-col">
                   <input
@@ -546,16 +547,20 @@ const Invoice: React.FC = () => {
             <span>SubTotal (Rs.):</span>
             <input type="number" aria-label="Subtotal" value={grandTotal} readOnly tabIndex={-1} />
           </div>
-          <div className="summary-row">
-            <span>Designing (Rs.):</span>
-            <input
-              type="number"
-              aria-label="designing fee"
-              value={designing}
-              tabIndex={-1}
-              onChange={(e) => setDesigning(e.target.value)}
-            />
-          </div>
+          {extraCharges.map((label) => (
+            <div className="summary-row" key={label}>
+              <span>{label} (Rs.):</span>
+              <input
+                type="number"
+                aria-label={`${label} fee`}
+                value={extraAmounts[label] ?? ""}
+                placeholder="0"
+                onChange={(e) =>
+                  setExtraAmounts((prev) => ({ ...prev, [label]: e.target.value }))
+                }
+              />
+            </div>
+          ))}
         </div>
 
         <div className="summary">

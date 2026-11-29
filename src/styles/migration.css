@@ -1,0 +1,166 @@
+.migration-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 4vw, 32px);
+  direction: ltr;
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  font-family: var(--font-ui);
+}
+
+.migration-card {
+  width: min(100%, 560px);
+  display: grid;
+  gap: 14px;
+  padding: clamp(22px, 5vw, 32px);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.migration-card h1,
+.migration-card p,
+.migration-card ul {
+  margin: 0;
+}
+
+.migration-card h1 {
+  color: var(--text-primary);
+  font-size: clamp(1.35rem, 4vw, 1.65rem);
+  line-height: 1.35;
+}
+
+.migration-card p,
+.migration-card li {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.migration-card [role="alert"] {
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--badge-red);
+  background: #fef2f2;
+}
+
+.migration-card ul {
+  padding-inline-start: 22px;
+}
+
+.migration-date-issues {
+  display: grid;
+  gap: 12px;
+}
+
+.migration-date-issue {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--table-header-bg);
+}
+
+.migration-date-issue p {
+  overflow-wrap: anywhere;
+}
+
+.migration-date-issue label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.migration-date-issue input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  font: 0.875rem var(--font-ui);
+}
+
+.migration-date-issue input:focus-visible {
+  border-color: var(--accent-blue);
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--accent-blue-light);
+}
+
+.migration-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.migration-confirm input {
+  flex: 0 0 auto;
+  margin-top: 4px;
+  accent-color: var(--accent-blue);
+}
+
+.migration-card button {
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent-blue);
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(135deg, #3B82F6, #2563EB);
+  font: 600 0.9rem var(--font-ui);
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.migration-card button:hover:not(:disabled):not(.migration-secondary) {
+  border-color: var(--accent-blue-hover);
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+}
+
+.migration-card button:active:not(:disabled):not(.migration-secondary) {
+  transform: translateY(0) scale(0.98);
+}
+
+.migration-card button:focus-visible {
+  outline: 3px solid var(--accent-blue-light);
+  outline-offset: 2px;
+}
+
+.migration-card button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.migration-card button.migration-secondary {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+  background: #f3f4f6;
+}
+
+.migration-card button.migration-secondary:hover:not(:disabled) {
+  background: #e5e7eb;
+}
+
+.migration-card progress {
+  width: 100%;
+  accent-color: var(--accent-blue);
+}
+
+.migration-spinner {
+  color: var(--accent-blue);
+  animation: auth-spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .migration-spinner {
+    animation: none;
+  }
+}

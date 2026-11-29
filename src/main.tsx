@@ -4,6 +4,9 @@ import { BrowserRouter } from './router'
 import './styles/global.css'
 import App from './App.tsx'
 import './sidebar-toggle';
+import { installDatePickerClick } from './lib/datePickerClick';
+
+installDatePickerClick();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

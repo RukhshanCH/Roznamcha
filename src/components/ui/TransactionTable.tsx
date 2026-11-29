@@ -1,6 +1,6 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { Pencil, Trash2 } from 'lucide-react';
-import { entriesAtom, editingEntryAtom, isModalOpenAtom, remainingPlusAtom, searchAtom, showModalAtom } from '@/store/atoms';
+import { entriesAtom, editingEntryAtom, isModalOpenAtom, remainingPlusAtom, searchAtom, showAllAtom, showModalAtom } from '@/store/atoms';
 import type { JournalEntry } from '@/types';
 import { useMemo } from 'react';
 import { forwardRef } from "react";
@@ -20,6 +20,11 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
     const [, setRemainigPlus] = useAtom(remainingPlusAtom);
     const [, setShowModal] = useAtom(showModalAtom);
     const search = useAtomValue(searchAtom);
+    const showAll = useAtomValue(showAllAtom);
+    // The date column matters whenever the rows can span more than one
+    // date: while searching (results come from all dates) and in All Data
+    // view. In the single-date view every row shares one date.
+    const showDate = search.trim() !== "" || showAll;
 
     const today = new Date();
     today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
@@ -110,11 +115,11 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
               <th>طریقہ</th>
               <th>نوٹ</th>
               {
-                search.trim() !== "" && (
+                showDate && (
                   <th>تاریخ</th>
                 )
               }
-              <th colSpan={search.trim() !== "" ? 3 : 6}>عمل</th>
+              <th colSpan={showDate ? 3 : 6}>عمل</th>
             </tr>
           </thead>
           <tbody>
@@ -147,13 +152,13 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
                     </React.Fragment>
                   ))}
                 </td>
-                <td className="phone">
-                  {
-                    search.trim() !== "" && (
-                      highlightText(entry.date, search)
-                    )
-                  }
-                </td>
+                {
+                  showDate && (
+                    <td className="phone">
+                      {highlightText(entry.date, search)}
+                    </td>
+                  )
+                }
                 <td>
                   {entry.name && (
                     <div className="action-btns">
@@ -163,28 +168,28 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
                             style={{ color: "green" }}
                             className="action-btn"
                             onClick={() => handleRemaining(entry)}
-                            title="بقیہ"
                             aria-label="remaining"
                           >
                             <Pencil />
+                            <span className="tooltip">بقیہ</span>
                           </button>
                         )
                       }
                       <button
                         className="action-btn edit"
                         onClick={() => handleEdit(entry)}
-                        title="ترمیم"
                         aria-label="edit"
                       >
                         <Pencil />
+                        <span className="tooltip">ترمیم</span>
                       </button>
                       <button
                         className="action-btn delete"
                         onClick={() => onDeleteClick(entry)}
-                        title="حذف"
                         aria-label="delete"
                       >
                         <Trash2 />
+                        <span className="tooltip">حذف</span>
                       </button>
                     </div>
                   )}
