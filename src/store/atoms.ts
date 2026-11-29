@@ -1,5 +1,5 @@
 import { atom } from 'jotai';
-import type { CustomerEntry, ExpensesEntry, JournalEntry, PaymentsEntry } from '@/types';
+import type { CustomerEntry, ExpensesEntry, JournalEntry } from '@/types';
 import type { User } from '@supabase/supabase-js';
 import type { SyncConflict } from '@/db/cloudSync';
 
@@ -15,7 +15,6 @@ export const sidebarCollapsedAtom = atom(false);
 export const entriesAtom = atom<JournalEntry[]>([]);
 export const customerAtom = atom<CustomerEntry[]>([]);
 export const expensesAtom = atom<ExpensesEntry[]>([]);
-export const paymentsAtom = atom<PaymentsEntry[]>([]);
 
 const today = new Date();
 today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
@@ -28,12 +27,10 @@ export const activeMenuAtom = atom('/roznamcha');
 export const isModalOpenAtom = atom(false);
 export const isModalOpenAtomCs = atom(false);
 export const isModalOpenAtomEx = atom(false);
-export const isModalOpenAtomPy = atom(false);
 
 export const editingEntryAtom = atom<JournalEntry | null>(null);
 export const editingEntryAtomCs = atom<CustomerEntry | null>(null);
 export const editingEntryAtomEx = atom<ExpensesEntry | null>(null);
-export const editingEntryAtomPy = atom<PaymentsEntry | null>(null);
 
 export const searchAtom = atom("");
 

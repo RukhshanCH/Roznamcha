@@ -8,11 +8,9 @@ import {
   addEntry as addEntryLocal,
   addEntryCs as addEntryCsLocal,
   addEntryEx as addEntryExLocal,
-  addEntryPy as addEntryPyLocal,
   deleteEntry as deleteEntryLocal,
   deleteEntryCs as deleteEntryCsLocal,
   deleteEntryEx as deleteEntryExLocal,
-  deleteEntryPy as deleteEntryPyLocal,
   emptyTrash as emptyTrashLocal,
   emptyTrashCs as emptyTrashCsLocal,
   emptyTrashEx as emptyTrashExLocal,
@@ -23,10 +21,8 @@ import {
   getEntriesByDate as getEntriesByDateLocal,
   getEntriesByDateCs as getEntriesByDateCsLocal,
   getEntriesByDateEx as getEntriesByDateExLocal,
-  getEntriesByDatePy as getEntriesByDatePyLocal,
   getEntriesByDateRange as getEntriesByDateRangeLocal,
   getExpenses as getExpensesLocal,
-  getPayments as getPaymentsLocal,
   getSetting as getSettingLocal,
   getTrashEntries as getTrashEntriesLocal,
   getTrashEntriesCs as getTrashEntriesCsLocal,
@@ -40,7 +36,6 @@ import {
   renumberEntries as renumberEntriesLocal,
   renumberEntriesCs as renumberEntriesCsLocal,
   renumberEntriesEx as renumberEntriesExLocal,
-  renumberEntriesPy as renumberEntriesPyLocal,
   restoreEntry as restoreEntryLocal,
   restoreEntryCs as restoreEntryCsLocal,
   restoreEntryEx as restoreEntryExLocal,
@@ -50,7 +45,6 @@ import {
   updateEntry as updateEntryLocal,
   updateEntryCs as updateEntryCsLocal,
   updateEntryEx as updateEntryExLocal,
-  updateEntryPy as updateEntryPyLocal,
 } from '@/db/indexedDB';
 import {
   getSyncConflicts,
@@ -122,9 +116,7 @@ export async function addEntryCs(entry: Omit<CustomerEntry, 'id'>): Promise<numb
 export async function addEntryEx(entry: Omit<ExpensesEntry, 'id'>): Promise<number> {
   return write(() => addEntryExLocal(entry));
 }
-export async function addEntryPy(entry: Omit<PaymentsEntry, 'id'>): Promise<number> {
-  return write(() => addEntryPyLocal(entry));
-}
+
 export async function updateEntry(entry: JournalEntry): Promise<void> {
   return write(() => updateEntryLocal(entry));
 }
@@ -134,9 +126,7 @@ export async function updateEntryCs(entry: CustomerEntry): Promise<void> {
 export async function updateEntryEx(entry: ExpensesEntry): Promise<void> {
   return write(() => updateEntryExLocal(entry));
 }
-export async function updateEntryPy(entry: PaymentsEntry): Promise<void> {
-  return write(() => updateEntryPyLocal(entry));
-}
+
 export async function deleteEntry(id: number): Promise<void> {
   return writeTrash(() => deleteEntryLocal(id));
 }
@@ -145,9 +135,6 @@ export async function deleteEntryCs(id: number): Promise<void> {
 }
 export async function deleteEntryEx(id: number): Promise<void> {
   return writeTrash(() => deleteEntryExLocal(id));
-}
-export async function deleteEntryPy(id: number): Promise<void> {
-  return writeTrash(() => deleteEntryPyLocal(id));
 }
 
 export async function getAllEntries(): Promise<JournalEntry[]> {
@@ -178,14 +165,7 @@ export async function getEntriesByDateEx(date: string): Promise<ExpensesEntry[]>
   await refresh('expenses', date);
   return getEntriesByDateExLocal(date);
 }
-export async function getPayments(): Promise<PaymentsEntry[]> {
-  await refresh('payments');
-  return getPaymentsLocal();
-}
-export async function getEntriesByDatePy(date: string): Promise<PaymentsEntry[]> {
-  await refresh('payments', date);
-  return getEntriesByDatePyLocal(date);
-}
+
 
 export async function getTrashEntries(): Promise<JournalEntry[]> {
   await refresh('entries');
@@ -252,9 +232,6 @@ export async function renumberEntriesCs(date: string): Promise<void> {
 }
 export async function renumberEntriesEx(date: string): Promise<void> {
   return writeTrash(() => renumberEntriesExLocal(date));
-}
-export async function renumberEntriesPy(date: string): Promise<void> {
-  return writeTrash(() => renumberEntriesPyLocal(date));
 }
 
 export async function getSetting<T = string>(key: string): Promise<T | undefined> {

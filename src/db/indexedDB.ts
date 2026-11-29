@@ -247,17 +247,6 @@ export async function addEntryEx(entry: Omit<ExpensesEntry, 'id'>): Promise<numb
   });
 }
 
-export async function addEntryPy(entry: Omit<PaymentsEntry, 'id'>): Promise<number> {
-  const database = await initDB();
-
-  return new Promise((resolve, reject) => {
-    const tx = database.transaction([PAYMENTS_STORE_NAME, SYNC_OUTBOX_STORE_NAME], 'readwrite');
-    const request = addLocalRecord(tx, PAYMENTS_STORE_NAME, entry);
-
-    request.onsuccess = () => resolve(request.result as number);
-    request.onerror = () => reject(request.error);
-  });
-}
 
 // Update Entries function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
 export async function updateEntry(entry: JournalEntry): Promise<void> {
@@ -295,17 +284,6 @@ export async function updateEntryEx(entry: ExpensesEntry): Promise<void> {
   });
 }
 
-export async function updateEntryPy(entry: PaymentsEntry): Promise<void> {
-  const database = await initDB();
-
-  return new Promise((resolve, reject) => {
-    const tx = database.transaction([PAYMENTS_STORE_NAME, SYNC_OUTBOX_STORE_NAME], 'readwrite');
-    const request = putLocalRecord(tx, PAYMENTS_STORE_NAME, entry);
-
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
-  });
-}
 
 // Delete Entries function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
 export async function deleteEntry(id: number): Promise<void> {
@@ -398,35 +376,6 @@ export async function deleteEntryEx(id: number): Promise<void> {
   });
 }
 
-export async function deleteEntryPy(id: number): Promise<void> {
-  const db = await initDB();
-
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction([PAYMENTS_STORE_NAME, SYNC_OUTBOX_STORE_NAME], "readwrite");
-    const store = transaction.objectStore(PAYMENTS_STORE_NAME);
-
-    const getRequest = store.get(id);
-
-    getRequest.onerror = () => reject(getRequest.error);
-
-    getRequest.onsuccess = () => {
-      const entry = getRequest.result;
-
-      if (!entry) {
-        reject(new Error("Entry not found"));
-        return;
-      }
-
-      entry.isDeleted = true;
-      entry.deletedAt = new Date().toISOString();
-
-      const updateRequest = putLocalRecord(transaction, PAYMENTS_STORE_NAME, entry);
-
-      updateRequest.onsuccess = () => resolve();
-      updateRequest.onerror = () => reject(updateRequest.error);
-    };
-  });
-}
 
 // Get all Entries function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
 export async function getAllEntries(): Promise<JournalEntry[]> {
@@ -609,56 +558,7 @@ export async function getEntriesByDateEx(date: string): Promise<ExpensesEntry[]>
   });
 }
 
-export async function getPayments(): Promise<PaymentsEntry[]> {
-  const db = await initDB();
 
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(PAYMENTS_STORE_NAME, "readonly");
-    const store = transaction.objectStore(PAYMENTS_STORE_NAME);
-
-    const request = store.getAll();
-
-    request.onsuccess = () => {
-      const entries = request.result.filter(
-        entry => !entry.isDeleted && isOwnedByActiveUser(entry)
-      );
-
-      resolve(entries);
-    };
-
-    request.onerror = () => reject(request.error);
-  });
-}
-
-export async function getEntriesByDatePy(date: string): Promise<PaymentsEntry[]> {
-  const database = await initDB();
-
-  return new Promise((resolve, reject) => {
-    const tx = database.transaction(PAYMENTS_STORE_NAME, "readonly");
-    const store = tx.objectStore(PAYMENTS_STORE_NAME);
-
-    let request: IDBRequest;
-    if ((store.indexNames && (store.indexNames as any).contains && (store.indexNames as any).contains('date')) || (store.indexNames && (store.indexNames as any).length && Array.from(store.indexNames as any).includes('date'))) {
-      const index = store.index('date');
-      request = index.getAll(date);
-    } else {
-      request = store.getAll();
-    }
-
-    request.onsuccess = () => {
-      const all = request.result as PaymentsEntry[];
-
-      const filtered = all
-        .filter(e => !e.isDeleted && isOwnedByActiveUser(e))
-        .filter(e => e.date === date)
-        .sort((a, b) => a.serialNo - b.serialNo);
-
-      resolve(filtered);
-    };
-
-    request.onerror = () => reject(request.error);
-  });
-}
 
 // Trash function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
 export async function getTrashEntries(): Promise<JournalEntry[]> {
@@ -1180,27 +1080,6 @@ export async function renumberEntriesEx(date: string): Promise<void> {
   });
 }
 
-export async function renumberEntriesPy(date: string): Promise<void> {
-  const entries = await getEntriesByDatePy(date);
-
-  // Sort by current serial number
-  entries.sort((a, b) => a.serialNo - b.serialNo);
-
-  const db = await initDB();
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction([PAYMENTS_STORE_NAME, SYNC_OUTBOX_STORE_NAME], 'readwrite');
-    entries.forEach((entry, index) => {
-      putLocalRecord(tx, PAYMENTS_STORE_NAME, {
-        ...entry,
-        serialNo: index + 1,
-      });
-    });
-
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
 
 function getLast7Dates(): string[] {
   const dates: string[] = [];
