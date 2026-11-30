@@ -73,6 +73,7 @@ export default function EntryFormModalEx() {
         try {
             if (editingEntry?.id) {
                 await updateEntryEx({
+                    ...editingEntry,
                     ...entryData,
                     id: editingEntry.id,
                     serialNo: editingEntry.serialNo,

@@ -69,6 +69,7 @@ export default function EntryFormModalCs() {
         try {
             if (editingEntry?.id) {
                 await updateEntryCs({
+                    ...editingEntry,
                     ...entryData,
                     id: editingEntry.id,
                     serialNo: editingEntry.serialNo,
