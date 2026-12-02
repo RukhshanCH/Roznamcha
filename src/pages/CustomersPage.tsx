@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { deleteEntryCs, getCustomers, renumberEntriesCs } from '@/db/customers';
 import Modal from "@/components/ui/Modal";
 import { matchesSearch } from "@/lib/forgivingInput";
+import { withExpandedTables } from "@/lib/pagination";
 
 export default function CustomersPage() {
   const [, setIsModalOpen] = useAtom(isModalOpenAtomCs);
@@ -50,11 +51,11 @@ export default function CustomersPage() {
         import("jspdf"),
       ]);
 
-      const canvas = await html2canvas(pdfRef.current, {
+      const canvas = await withExpandedTables(() => html2canvas(pdfRef.current as HTMLElement, {
         scale: window.devicePixelRatio > 1 ? 2 : 1,
         useCORS: true,
         backgroundColor: "#F5F0E8",
-      });
+      }));
 
       const imgData = canvas.toDataURL("image/png");
 
@@ -102,11 +103,11 @@ export default function CustomersPage() {
         import("jspdf"),
       ]);
 
-      const canvas = await html2canvas(pdfRef.current, {
+      const canvas = await withExpandedTables(() => html2canvas(pdfRef.current as HTMLElement, {
         scale: window.devicePixelRatio > 1 ? 2 : 1,
         useCORS: true,
         backgroundColor: "#F5F0E8",
-      });
+      }));
 
       const imgData = canvas.toDataURL("image/png");
 

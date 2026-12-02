@@ -1,11 +1,14 @@
-import { useAtom } from 'jotai';
-import { useLocation, useNavigate } from '@/router';
+import { useAtom, useAtomValue } from 'jotai';
+import { Link, useLocation, useNavigate } from '@/router';
 import {
   BookOpen, ReceiptText, LayoutDashboard, Users, MinusCircle,
-  CloudUpload, CalendarDays, Wallet, Trash, Settings,
+  CloudUpload, Wallet, Trash, Settings, Building2, LogOut,
 } from 'lucide-react';
-import { sidebarCollapsedAtom } from '@/store/atoms';
-import { useEffect, useMemo, useRef } from 'react';
+import { sidebarCollapsedAtom, userAtom } from '@/store/atoms';
+import { useEffect, useRef, useState } from 'react';
+import { useSetting } from '@/hooks/useSetting';
+import { signOutUser } from '@/hooks/useAuth';
+import Logo from '../../assets/Logo.webp';
 
 const menuItems = [
   { icon: LayoutDashboard, label: 'ڈیش بورڈ', path: '/dashboard' },
@@ -19,14 +22,23 @@ const menuItems = [
   { icon: Settings, label: 'ترتیبات', path: '/settings' },
 ];
 
-const urduDays = ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'];
-const urduMonths = [
-  'جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون',
-  'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر',
-];
 
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useAtom(sidebarCollapsedAtom);
+  const user = useAtomValue(userAtom);
+  const [companyName] = useSetting("companyName", "Company Name");
+  const [profilePic] = useSetting<string | null>("profilePic", null);
+  const [signOutError, setSignOutError] = useState('');
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+
+  const handleSignOut = async () => {
+    setSignOutError('');
+    try {
+      await signOutUser();
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : 'Could not sign out.');
+    }
+  };
   const location = useLocation();
   const navigate = useNavigate();
   const sidebarRef = useRef<HTMLElement | null>(null);
@@ -78,14 +90,6 @@ export default function Sidebar() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const todayFormatted = useMemo(() => {
-    const today = new Date();
-    return {
-      dayName: urduDays[today.getDay()],
-      dateStr: `${today.getDate()} ${urduMonths[today.getMonth()]} ${today.getFullYear()}`,
-    };
-  }, []);
-
   /* ── Single handler: navigate + close on mobile ── */
   const handleNav = (path: string) => {
     navigate(path);
@@ -100,7 +104,7 @@ export default function Sidebar() {
   return (
     <aside ref={sidebarRef} className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
       <div className="sidebar-logo">
-        <BookOpen className="sidebar-logo-icon" />
+        <img src={Logo} alt="Roznamcha" className="sidebar-logo-img" />
         <div className="sidebar-logo-text">
           <div className="sidebar-logo-title">روزنامچہ</div>
           <div className="sidebar-logo-subtitle">حساب کتاب سسٹم</div>
@@ -130,12 +134,65 @@ export default function Sidebar() {
         })}
       </ul>
 
-      <div className="sidebar-date-widget">
-        <CalendarDays className="date-widget-icon" />
-        <div className="date-widget-label">آج کی تاریخ</div>
-        <div className="date-widget-date">{todayFormatted.dateStr}</div>
-        <div className="date-widget-day">{todayFormatted.dayName}</div>
+      <div className="sidebar-footer">
+        <div className="sidebar-signout-row">
+          <button
+            type="button"
+            className="sidebar-signout"
+            onClick={() => setShowSignOutConfirm(true)}
+            aria-label={`Sign out${user?.email ? ` ${user.email}` : ''}`}
+            title={signOutError || 'Sign out'}
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
+        <Link to="/settings" className="sidebar-company" aria-label="Company settings">
+          {profilePic ? (
+            <img src={profilePic} alt="Company" className="sidebar-company-avatar" />
+          ) : (
+            <span className="sidebar-company-avatar sidebar-company-icon" aria-hidden="true">
+              <Building2 size={18} />
+            </span>
+          )}
+          <span className="sidebar-company-name">{companyName}</span>
+        </Link>
       </div>
+
+      {showSignOutConfirm && (
+        <div
+          className="modal-overlay"
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) setShowSignOutConfirm(false);
+          }}
+        >
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirm sign out"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h4>Sign Out</h4>
+            <p>Are you sure you want to sign out?</p>
+            <div className="modal-actions">
+              <button type="button" className="btn cancel-btn" onClick={() => setShowSignOutConfirm(false)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn danger-btn"
+                autoFocus
+                onClick={() => {
+                  setShowSignOutConfirm(false);
+                  void handleSignOut();
+                }}
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

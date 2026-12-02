@@ -1,6 +1,8 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { alertAtom, alertMessageAtom, alertTypeAtom, searchAtom, showModalAtom } from '@/store/atoms';
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { usePaginatedList } from "@/lib/pagination";
+import Pagination from "@/components/ui/TablePagination";
 import { getTrashEntries, restoreEntry, permanentlyDeleteEntry, getTrashEntriesCs, getTrashEntriesPy, getTrashEntriesEx, restoreEntryEx, restoreEntryPy, restoreEntryCs, permanentlyDeleteEntryEx, permanentlyDeleteEntryCs, permanentlyDeleteEntryPy } from '@/db/trash';
 import type { CustomerEntry, ExpensesEntry, JournalEntry, PaymentsEntry, TrashItem } from "@/types";
 import { RotateCcw, Undo2 } from "lucide-react";
@@ -38,7 +40,10 @@ export default function TransactionTableTr() {
         return () => window.removeEventListener('roznamcha:data-changed', loadTrash);
     }, [setEntries, setEntriesCs, setEntriesEx, setEntriesPy]);
 
-    const allTrash: TrashItem[] = [
+    // Memoized on the four source lists: the pagination hook resets
+    // to page 1 when its list changes identity, and this array is
+    // rebuilt on every render otherwise.
+    const allTrash: TrashItem[] = useMemo(() => [
         ...entries.map(item => ({
             id: item.id!,
             serialNo: item.serialNo,
@@ -89,7 +94,9 @@ export default function TransactionTableTr() {
             deletedAt: item.deletedAt,
             original: item,
         })),
-    ];
+    ], [entries, entriesCs, entriesEx, entriesPy]);
+
+    const pagination = usePaginatedList(allTrash);
 
     const handleClick = (entry: TrashItem) => {
         setEditingEntry(entry);
@@ -195,6 +202,15 @@ export default function TransactionTableTr() {
                 aria-label="Delete Entry"
             />
 
+            <Pagination
+                className="pagination-top"
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                pageSize={pagination.pageSize}
+                onPageChange={pagination.setPage}
+            />
+
             <table className="data-table">
                 <thead>
                     <tr>
@@ -219,9 +235,9 @@ export default function TransactionTableTr() {
                             </td>
                         </tr>
                     ) : (
-                        allTrash.map((entry, index) => (
+                        pagination.pageItems.map((entry, index) => (
                             <tr key={`${entry.type}-${entry.id}`}>
-                                <td className="serial">{String(index + 1).padStart(2, '0')}</td>
+                                <td className="serial">{String(pagination.startIndex + index + 1).padStart(2, '0')}</td>
                                 <td className="serial">{String(entry.serialNo).padStart(2, '0')}</td>
                                 <td className="name-cell">
                                     {highlightText(entry.type, search)}
@@ -268,6 +284,13 @@ export default function TransactionTableTr() {
                     )}
                 </tbody>
             </table>
+            <Pagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                pageSize={pagination.pageSize}
+                onPageChange={pagination.setPage}
+            />
         </div>
     )
 }

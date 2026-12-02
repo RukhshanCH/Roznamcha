@@ -19,8 +19,10 @@
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
-/* Logo */
-.logo {
+/* Logo — scoped to the invoice: the bare .logo / .header .logo
+   rules that used to live here also styled the app header's
+   avatar (same class names), which broke its size and margins. */
+.invoice-container .logo {
     width: 120px;
     height: 120px;
     border: 3px solid #333;
@@ -32,23 +34,7 @@
     overflow: hidden;
 }
 
-.header .logo {
-    width: 40px;
-    height: 40px;
-    margin-bottom: 0;
-    margin-left: 7px;
-    cursor: pointer;
-}
-
-.header .logo.user {
-    width: 40px;
-    height: 40px;
-    margin-bottom: 0;
-    margin-left: 7px;
-    cursor: pointer;
-}
-
-.logo img {
+.invoice-container .logo img {
     width: 100%;
     height: auto;
     object-fit: cover;

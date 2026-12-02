@@ -1,5 +1,5 @@
 import { useAtom } from 'jotai';
-import { AlertTriangle, Cloud, CloudOff, LogOut, Menu, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, Cloud, CloudOff, Menu, RefreshCw, Search } from 'lucide-react';
 import {
   sidebarCollapsedAtom,
   searchAtom,
@@ -7,13 +7,9 @@ import {
   syncStatusAtom,
   userAtom,
 } from '@/store/atoms';
-import { useSetting } from '@/hooks/useSetting';
-import { Link } from '@/router';
 import { useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { signOutUser } from '@/hooks/useAuth';
 import { resolveSyncConflict } from '@/db/cloudSync';
-import Logo from '../../assets/Logo.webp';
 
 export default function HeaderBar() {
   const [, setCollapsed] = useAtom(sidebarCollapsedAtom);
@@ -21,33 +17,7 @@ export default function HeaderBar() {
   const user = useAtomValue(userAtom);
   const [syncStatus, setSyncStatus] = useAtom(syncStatusAtom);
   const [, requestSync] = useAtom(syncRequestAtom);
-  const [isFocus, setIsFocus] = useState(false);
-  const [signOutError, setSignOutError] = useState('');
   const [conflictError, setConflictError] = useState('');
-
-  const [companyName] = useSetting(
-    "companyName",
-    "Company Name"
-  );
-  const [profilePic] = useSetting<string | null>("profilePic", null);
-
-  const handleClick = () => {
-    const search = document.getElementById("search");
-
-    if (search) {
-      search.focus();
-      setIsFocus(true);
-    }
-  };
-
-  const handleSignOut = async () => {
-    setSignOutError('');
-    try {
-      await signOutUser();
-    } catch (error) {
-      setSignOutError(error instanceof Error ? error.message : 'Could not sign out.');
-    }
-  };
 
   const resolveConflict = async (
     conflict: (typeof syncStatus.conflicts)[number],
@@ -126,28 +96,9 @@ export default function HeaderBar() {
             </details>
           )}
         </div>
-        <button
-          className="header-btn"
-          type="button"
-          aria-label={`Sign out${user?.email ? ` ${user.email}` : ''}`}
-          title={signOutError || 'Sign out'}
-          onClick={handleSignOut}
-        >
-          <LogOut />
-        </button>
-        {/* <button className="header-btn notification-btn" aria-label="Notifications">
-          <Bell />
-          <span className="notification-badge">3</span>
-        </button> */}
-        <div className="user-profile">
-          <Link to={'/settings'} className="header">
-            <img src={profilePic ?? Logo} alt="User Avatar" className='logo' />
-            <span id="user-name" className={`user-name ${isFocus ? 'user-hide' : ''}`}>{companyName}</span>
-          </Link>
-        </div>
         <div style={{ position: "relative" }}>
           <label htmlFor='search'> <Search className='search-icon' /> </label>
-          <input onClick={handleClick} onFocus={() => setIsFocus(true)} onBlur={() => setIsFocus(false)} id="search" className="header-btn search-bar" aria-label="Search" type="text" placeholder="اندراجات تلاش کریں" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input id="search" className="header-btn search-bar" aria-label="Search" type="text" placeholder="اندراجات تلاش کریں" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
       </div>
     </header>

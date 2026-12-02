@@ -4,7 +4,7 @@ import AuthGate from '@/components/auth/AuthGate'
 import LocalDataGate from '@/components/auth/LocalDataGate'
 import AlertItem from './components/ui/AlertItem'
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { checkWeeklyBackup } from '@/db/backup';
+import { checkMonthlyBackup, recordMonthlyBackup } from '@/db/backup';
 import { emptyTrash, emptyTrashCs, emptyTrashEx, emptyTrashPy } from '@/db/trash';
 import { getAllEntries, initDB, updateEntry } from '@/db/roznamcha';
 import { getEntriesByDateEx } from '@/db/expenses';
@@ -226,9 +226,21 @@ function AuthenticatedApp() {
     return () => window.removeEventListener('roznamcha:data-changed', loadExpenses);
   }, [dbReady, selectedDate, setExpenses]);
 
+  const [backupPromptOpen, setBackupPromptOpen] = useState(false);
+
   useEffect(() => {
-    checkWeeklyBackup();
+    let active = true;
+    void checkMonthlyBackup().then((due) => {
+      if (active && due) setBackupPromptOpen(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const answerBackupPrompt = (download: boolean) => {
+    void recordMonthlyBackup(download).then(() => setBackupPromptOpen(false));
+  };
 
   return (
     <AppLayout>
@@ -249,6 +261,34 @@ function AuthenticatedApp() {
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </Suspense>
+
+      {backupPromptOpen && (
+        <div
+          className="modal-overlay"
+          onPointerDown={(e) => {
+            if (e.target === e.currentTarget) answerBackupPrompt(false);
+          }}
+        >
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Monthly backup reminder"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h4>Monthly Backup</h4>
+            <p>Would you like to download a monthly backup of your Roznamcha data now? (Recommended)</p>
+            <div className="modal-actions">
+              <button type="button" className="btn cancel-btn" onClick={() => answerBackupPrompt(false)}>
+                Not now
+              </button>
+              <button type="button" className="btn export-btn" autoFocus onClick={() => answerBackupPrompt(true)}>
+                Download
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AppLayout>
   )
 }

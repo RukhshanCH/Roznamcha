@@ -70,11 +70,11 @@ export default function BackupPage() {
   }, [setShowModal]);
 
   return (
-    <div style={{ padding: '40px', textAlign: 'center' }}>
+    <div className="backup-page" style={{ padding: '40px', textAlign: 'center' }}>
       <span style={{position: "fixed", bottom: "10px", left: "10px", color: "var(--text-secondary)"}}>
         Note: Refresh Page once after a Download
       </span>
-      <h1 style={{ fontFamily: 'var(--font-primary)', fontSize: '2rem', marginBottom: '16px' }}>
+      <h1 style={{ fontFamily: 'var(--font-primary)', fontSize: '2rem', marginBottom: '30px' }}>
         بیک اپ
       </h1>
 

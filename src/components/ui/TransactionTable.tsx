@@ -5,6 +5,8 @@ import type { JournalEntry } from '@/types';
 import { useMemo } from 'react';
 import { forwardRef } from "react";
 import React from 'react';
+import { usePaginatedList } from '@/lib/pagination';
+import Pagination from '@/components/ui/TablePagination';
 
 interface Props {
   transactions: JournalEntry[];
@@ -25,6 +27,7 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
     // date: while searching (results come from all dates) and in All Data
     // view. In the single-date view every row shares one date.
     const showDate = search.trim() !== "" || showAll;
+    const pagination = usePaginatedList(transactions);
 
     const today = new Date();
     today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
@@ -100,6 +103,14 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
 
     return (
       <div className="table-container">
+        <Pagination
+          className="pagination-top"
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setPage}
+        />
         <table className="data-table">
           <thead>
             <tr>
@@ -123,7 +134,7 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
             </tr>
           </thead>
           <tbody>
-            {transactions.map((entry) => (
+            {pagination.pageItems.map((entry) => (
               <tr key={entry.id}>
                 <td className="serial">{String(entry.serialNo).padStart(2, '0')}</td>
                 <td className="name-cell">
@@ -247,6 +258,13 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
             </tfoot>
           )}
         </table>
+        <Pagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          totalItems={pagination.totalItems}
+          pageSize={pagination.pageSize}
+          onPageChange={pagination.setPage}
+        />
       </div>
     );
   })

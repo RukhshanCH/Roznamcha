@@ -3,6 +3,8 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { expensesAtom, editingEntryAtomEx, isModalOpenAtomEx, searchAtom, showModalAtom } from '@/store/atoms';
 import type { ExpensesEntry } from '@/types';
 import { forwardRef, useMemo } from "react";
+import { usePaginatedList } from "@/lib/pagination";
+import Pagination from "@/components/ui/TablePagination";
 
 interface Props {
     transactions: ExpensesEntry[];
@@ -15,6 +17,7 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
     const [, setIsModalOpen] = useAtom(isModalOpenAtomEx);
     const [, setShowModal] = useAtom(showModalAtom);
     const search = useAtomValue(searchAtom);
+    const pagination = usePaginatedList(transactions);
 
     const handleEdit = (entry: ExpensesEntry) => {
         setEditingEntry(entry);
@@ -57,6 +60,14 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
 
     return (
         <div className="table-container">
+            <Pagination
+                className="pagination-top"
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                pageSize={pagination.pageSize}
+                onPageChange={pagination.setPage}
+            />
             <table className="data-table" ref={ref}>
                 <thead>
                     <tr>
@@ -72,7 +83,7 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
                     </tr>
                 </thead>
                 <tbody>
-                    {transactions.map((entry) => (
+                    {pagination.pageItems.map((entry) => (
                         <tr key={entry.id}>
                             <td className="serial">{entry.serialNo}</td>
                             <td className="name-cell">
@@ -140,6 +151,13 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
                     </tfoot>
                 )}
             </table>
+            <Pagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.totalItems}
+                pageSize={pagination.pageSize}
+                onPageChange={pagination.setPage}
+            />
         </div>
     );
 })

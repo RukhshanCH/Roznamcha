@@ -14,8 +14,11 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ children }: AppLayoutProps) {
-  const [collapsed] = useAtom(sidebarCollapsedAtom);
+  const [collapsed, setCollapsed] = useAtom(sidebarCollapsedAtom);
   const [loading, setLoading] = useState(true);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== "undefined" && window.innerWidth <= 768,
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -25,6 +28,26 @@ export default function AppLayout({ children }: AppLayoutProps) {
     return () => clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 768px)");
+    const update = () => setIsMobile(mediaQuery.matches);
+    update();
+    mediaQuery.addEventListener("change", update);
+    return () => mediaQuery.removeEventListener("change", update);
+  }, []);
+
+  // While the sidebar is open over the content on mobile, lock the
+  // page scroll (the backdrop below dismisses it).
+  useEffect(() => {
+    const lock = isMobile && !collapsed;
+    document.documentElement.classList.toggle("no-scroll", lock);
+    document.body.classList.toggle("no-scroll", lock);
+    return () => {
+      document.documentElement.classList.remove("no-scroll");
+      document.body.classList.remove("no-scroll");
+    };
+  }, [isMobile, collapsed]);
+
   if (loading) {
     return <LoadingScreen />;
   }
@@ -32,6 +55,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
   return (
     <div className="app-layout">
       <Sidebar />
+      {isMobile && !collapsed && (
+        <div
+          className="sidebar-backdrop visible"
+          onClick={() => setCollapsed(true)}
+          aria-hidden="true"
+        />
+      )}
       <Analytics />
       <SpeedInsights />
 

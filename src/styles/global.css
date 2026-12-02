@@ -141,27 +141,44 @@ input[type="number"] {
   color: white;
 }
 
+.sidebar-logo-img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 .sidebar-logo-text {
   transition: opacity 200ms ease;
   white-space: nowrap;
+  /* The two lines' ink is bottom-heavy in their boxes; nudge the
+     block up so the ink centres against the logo image. */
+  transform: translateY(-2px);
+}
+
+.sidebar.collapsed .sidebar-logo {
+  justify-content: center;
 }
 
 .sidebar.collapsed .sidebar-logo-text {
-  opacity: 0;
-  width: 0;
-  overflow: hidden;
+  display: none;
 }
 
 .sidebar-logo-title {
   font-family: var(--font-primary);
   font-size: 1.25rem;
   font-weight: 600;
-  line-height: 2.2;
+  line-height: 1.35;
 }
 
 .sidebar-logo-subtitle {
   font-family: var(--font-primary);
   font-size: 0.75rem;
+  line-height: 1.3;
+  /* Measured: without this the title and subtitle ink sit ~1px
+     apart (crowded); 6px here gives a ~7px ink gap. */
+  margin-top: 6px;
   color: var(--text-sidebar-muted);
 }
 
@@ -215,44 +232,93 @@ input[type="number"] {
   overflow: hidden;
 }
 
-/* Sidebar Date Widget */
-.sidebar-date-widget {
-  background: #0F172A;
-  border-radius: 12px;
-  padding: 16px;
+/* Sidebar footer: sign out sits above the divider line, the
+   company identity below it. Collapsed (rail / closed) it shows
+   only the company icon. */
+.sidebar-footer {
   margin-top: auto;
-  transition: opacity 200ms ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.sidebar.collapsed .sidebar-date-widget {
-  opacity: 0;
-  pointer-events: none;
+.sidebar-signout-row {
+  display: flex;
 }
 
-.date-widget-icon {
-  width: 24px;
-  height: 24px;
-  color: var(--text-sidebar-muted);
-  margin-bottom: 8px;
+.sidebar-signout {
+  margin-inline-start: auto;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  /* Same colours as the Settings page sign-out button:
+     light red at rest, solid red on hover. */
+  background: #FEF2F2;
+  color: #DC2626;
+  border: 1px solid #FECACA;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-.date-widget-label {
-  font-family: var(--font-primary);
-  font-size: 0.75rem;
-  color: var(--text-sidebar-muted);
-}
-
-.date-widget-date {
-  font-family: var(--font-ui);
-  font-size: 1rem;
+.sidebar-signout:hover {
+  background: #DC2626;
   color: white;
-  font-weight: 500;
+  border-color: #DC2626;
 }
 
-.date-widget-day {
+.sidebar-company {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 12px;
+}
+
+.sidebar-company-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+span.sidebar-company-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
+}
+
+.sidebar-company-name {
   font-family: var(--font-primary);
-  font-size: 0.875rem;
-  color: var(--text-sidebar-muted);
+  font-size: 15px;
+  color: white;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Nastaliq ink sits ~5px below the line-box centre (see .user-name) */
+  transform: translateY(-5px);
+}
+
+.sidebar.collapsed .sidebar-signout-row {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-company {
+  border-top: none;
+  padding-top: 0;
+  justify-content: center;
+}
+
+.sidebar.collapsed .sidebar-company-name {
+  display: none;
 }
 
 /* ===== Header Bar ===== */
@@ -453,6 +519,31 @@ input[type="number"] {
   background-color: #F3F4F6;
 }
 
+/* The profile link gets its own class: the generic .header class is
+   the page-title style in title.css (full width, centred), which
+   distorted this row's gap and alignment. */
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.header-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  flex-shrink: 0;
+}
+
+.user-profile .user-avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
 .user-avatar {
   width: 32px;
   height: 32px;
@@ -468,10 +559,19 @@ input[type="number"] {
   display: inline-block;
   font-family: var(--font-primary);
   font-size: 1.2rem;
+  /* Nastaliq ink sits ~5px below the line-box centre (measured);
+     lift it onto the same centre line as the avatar/icon beside
+     it. No line-height change: at line-height:1 the font's tall
+     glyphs overflow the span's overflow:hidden box and clip. */
+  transform: translateY(-5px);
   color: var(--text-primary);
   max-width: 200px;
   opacity: 1;
-  overflow: hidden;
+  /* NOT overflow:hidden at rest: this font's ink paints outside
+     its own line box (and even its em box), so a hidden overflow
+     slices glyph tops and descenders. The hidden overflow the
+     hide animation needs lives on .user-hide below, where the
+     text is invisible anyway. */
   white-space: nowrap;
   transition:
     max-width 0.3s ease,
@@ -484,6 +584,9 @@ input[type="number"] {
   opacity: 0;
   margin-left: 0;
   margin-right: 0;
+  /* Clip only while collapsed, so the shrinking max-width hides
+     the text instead of spilling it over the avatar. */
+  overflow: hidden;
 }
 
 .user-chevron {
@@ -610,12 +713,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   font-family: var(--font-primary);
   font-size: 0.875rem;
   box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: filter 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .print-btn:hover {
-  background: linear-gradient(135deg, #2563EB, #1D4ED8);
-  transform: translateY(-1px);
+  filter: brightness(0.93);
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
 }
 
@@ -649,7 +751,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .pdf-btn:hover {
-  transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 
@@ -877,6 +978,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border-radius: 12px;
   box-shadow: var(--shadow-card);
   overflow: hidden;
+  /* When the pager scrolls the table back into view, stop below
+     the sticky header instead of sliding underneath it. */
+  scroll-margin-top: calc(var(--header-height) + 12px);
 }
 
 .data-table {
@@ -1094,6 +1198,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   align-items: center;
   justify-content: center;
 
+  /* all:unset also wipes the UA button cursor; restore the hand
+     so clickable .btn controls read as clickable on hover. */
+  cursor: pointer;
+
   height: 42px;
   padding-inline: 20px;
 
@@ -1138,12 +1246,20 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   color: white;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: filter 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
+/* NOTE: no translateY lift on button hovers anywhere in the app.
+   Moving the button under the pointer made it shimmer/flicker on
+   hover-out (worst on scaled Windows displays); hover feedback is
+   the darker background + shadow, press feedback is :active.
+   Hover also never swaps the gradient: background-image gradients
+   are not interpolable, so the transition snapped to the end value
+   mid-way — a single visible flicker on hover-out. The blue buttons
+   keep ONE gradient and darken via filter: brightness instead,
+   which transitions smoothly. */
 .btn-primary:hover {
-  background: linear-gradient(135deg, #2563EB, #1D4ED8);
-  transform: translateY(-1px);
+  filter: brightness(0.93);
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
   opacity: 1;
 }
@@ -1161,7 +1277,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .btn-secondary:hover {
   background: #E5E7EB;
-  transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   opacity: 1;
 }
@@ -1180,6 +1295,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   display: flex;
   justify-content: center;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
   margin-top: 16px;
 }
@@ -1187,12 +1303,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .export-btn {
   background: linear-gradient(135deg, #3B82F6, #2563EB);
   color: white;
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  transition: filter 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .export-btn:hover {
-  background: linear-gradient(135deg, #2563EB, #1D4ED8);
-  transform: translateY(-1px);
+  filter: brightness(0.93);
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
   opacity: 1;
 }
@@ -1205,7 +1320,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .import-btn:hover {
   background-color: var(--accent-green-hover);
-  transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(4, 120, 87, 0.3);
   opacity: 1;
 }
@@ -1281,7 +1395,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .add-entry-btn:hover {
   background: #059669;
-  transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(4, 120, 87, 0.3);
 }
 
@@ -1431,11 +1544,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     transform: translateX(100%) !important;
   }
 
-  .sidebar-logo-text,
-  .sidebar-date-widget {
-    display: none;
-  }
-
   .search-bar:focus {
     width: 170px;
   }
@@ -1559,13 +1667,176 @@ body.no-scroll {
     top: 0;
   }
 
-  /* Sidebar stays slightly below header */
+  /* Sidebar stays slightly below header. The !important is
+     required: the appended sidebar block pins z-index: 1000
+     !important, and without it the backdrop (1090) ends up ABOVE
+     the sidebar and swallows every tap on the menu items. */
   .sidebar {
-    z-index: 1100;
+    z-index: 1100 !important;
   }
 
   /* Backdrop should be below the sidebar but above content */
   .sidebar-backdrop {
     z-index: 1090;
+  }
+}
+/* ===== Mobile layout ===== */
+@media (max-width: 768px) {
+  /* Nothing may push the page sideways on small screens: the
+     off-canvas sidebar sits translated past the right edge and
+     otherwise leaves a scrollable overflow strip, so the app can
+     rest shifted with content clipped under where the rail was.
+     `clip` (unlike `hidden`) keeps the sticky header working. */
+  html, body {
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  /* The hidden sidebar must not paint at all (it is already inert). */
+  .sidebar {
+    visibility: visible;
+    transition: transform .28s ease, width .3s ease, visibility 0s;
+    /* The sticky header overlays the sidebar's top 64px on mobile;
+       start the sidebar content (the logo) below it. */
+    padding-top: calc(var(--header-height) + 16px);
+  }
+
+  .sidebar.collapsed {
+    visibility: hidden;
+    transition: transform .28s ease, width .3s ease, visibility 0s .28s;
+  }
+
+  .content-area {
+    padding: 16px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-bar {
+    gap: 8px;
+  }
+
+  /* The sync state stays visible as an icon; its text label is
+     what wrapped the header onto two lines at phone widths. */
+  .sync-status span {
+    display: none;
+  }
+
+  .user-name {
+    max-width: 110px;
+  }
+}
+/* ── Pagination (data tables) ─────────────────────────────── */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 4px 2px;
+}
+
+/* The same pager above the table: padding flipped so it hugs
+   the top of the card instead of the bottom. */
+.pagination-top {
+  padding: 10px 12px;
+  background: var(--table-header-bg);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pagination-info {
+  font-family: var(--font-primary);
+  font-size: 15px;
+  color: var(--text-secondary);
+  /* The range / از / total are separate <bdi> chunks; a fixed flex
+     gap keeps the word spacing even (the font's own space width
+     made the two gaps visibly different). */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pagination-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.page-btn {
+  min-width: 42px;
+  height: 42px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.page-btn:hover:not(:disabled):not(.active) {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue-hover);
+}
+
+.page-btn.active {
+  background: linear-gradient(135deg, #3B82F6, #2563EB);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+
+.page-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.page-ellipsis {
+  padding: 0 2px;
+  color: var(--text-secondary);
+}
+
+/* Measured ink positions inside the 42px pager buttons (this
+   font's baseline sits low in its line box): the page digits,
+   set directly in the button, land ~5px low, while the Urdu
+   word labels — already lifted 5px by the global .urdu-btn-text
+   rule — land ~3px high next to the centred chevron icon. Give
+   each its own measured offset so digits, labels and icons all
+   share one centre line. */
+.page-num {
+  transform: translateY(-5px);
+}
+
+.page-btn .urdu-btn-text {
+  transform: translateY(-2px);
+}
+
+/* Optical padding for the two nav buttons: the chevron icon's
+   ink sits ~7px inside its box while the Urdu label's ink ends
+   ~3px inside its span, so equal physical padding reads uneven
+   (measured 19px vs 15px). Narrow the icon side, widen the
+   label side; the number buttons' ink is symmetric and keeps
+   the standard padding. */
+.pagination-buttons .page-btn:first-child {
+  padding-right: 10px;
+  padding-left: 14px;
+}
+
+.pagination-buttons .page-btn:last-child {
+  padding-left: 10px;
+  padding-right: 14px;
+}
+
+@media print {
+  .pagination {
+    display: none !important;
   }
 }

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { deleteEntryEx, getEntriesByDateEx, getExpenses, renumberEntriesEx } from '@/db/expenses';
 import Modal from "@/components/ui/Modal";
 import { matchesSearch } from "@/lib/forgivingInput";
+import { withExpandedTables } from "@/lib/pagination";
 
 export default function ExpensesPage() {
   const [, setExpenses] = useAtom(expensesAtom);
@@ -89,11 +90,11 @@ export default function ExpensesPage() {
         import("jspdf"),
       ]);
 
-      const canvas = await html2canvas(pdfRef.current, {
+      const canvas = await withExpandedTables(() => html2canvas(pdfRef.current as HTMLElement, {
         scale: window.devicePixelRatio > 1 ? 2 : 1,
         useCORS: true,
         backgroundColor: "#F5F0E8",
-      });
+      }));
 
       const imgData = canvas.toDataURL("image/png");
 
@@ -140,11 +141,11 @@ export default function ExpensesPage() {
         import("jspdf"),
       ]);
 
-      const canvas = await html2canvas(pdfRef.current, {
+      const canvas = await withExpandedTables(() => html2canvas(pdfRef.current as HTMLElement, {
         scale: window.devicePixelRatio > 1 ? 2 : 1,
         useCORS: true,
         backgroundColor: "#F5F0E8",
-      });
+      }));
 
       const imgData = canvas.toDataURL("image/png");
 

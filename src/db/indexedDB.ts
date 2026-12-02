@@ -1430,6 +1430,9 @@ export async function importBackup(
   });
 }
 
+// Legacy copy — the live reminder is checkMonthlyBackup in
+// primaryBackup.ts (monthly, shown as a modal). Kept in step so this
+// path, if ever wired again, behaves the same.
 export async function checkWeeklyBackup() {
   const userId = getActiveSyncUser();
   const lastBackupKey = userId ? `${userId}:lastBackup` : 'lastBackup';
@@ -1437,7 +1440,6 @@ export async function checkWeeklyBackup() {
   const lastBackup = localStorage.getItem(lastBackupKey);
   const firstSeen = localStorage.getItem(firstSeenKey);
 
-  const WEEK = 7 * 24 * 60 * 60 * 1000;
 
   // If this is the user's first visit, mark it and do not trigger or prompt a backup.
   if (!firstSeen) {
@@ -1445,14 +1447,17 @@ export async function checkWeeklyBackup() {
     return;
   }
 
-  if (!lastBackup || Date.now() - Number(lastBackup) >= WEEK) {
+  const dueDate = lastBackup ? new Date(Number(lastBackup)) : null;
+  if (dueDate) dueDate.setMonth(dueDate.getMonth() + 1);
+
+  if (!lastBackup || Date.now() >= (dueDate as Date).getTime()) {
     // Ask user before downloading. If they accept, perform the export and record the time.
-    // If they decline, record the time anyway to avoid prompting on every visit for the next week.
+    // If they decline, record the time anyway to avoid prompting on every visit for the next month.
     let userConfirmed = false;
 
     try {
       userConfirmed = window.confirm(
-        "Would you like to download a weekly backup of your Roznamcha data now? (Recommended)"
+        "Would you like to download a monthly backup of your Roznamcha data now? (Recommended)"
       );
     } catch (err) {
       // In non-browser environments or if confirm is not available, default to not downloading automatically.
@@ -1463,7 +1468,7 @@ export async function checkWeeklyBackup() {
       await exportWeeklyData();
       localStorage.setItem(lastBackupKey, Date.now().toString());
     } else {
-      // Record that user was asked and declined so we don't prompt on every visit; wait another week before asking again.
+      // Record that user was asked and declined so we don't prompt on every visit; wait another month before asking again.
       localStorage.setItem(lastBackupKey, Date.now().toString());
     }
   }

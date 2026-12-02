@@ -68,9 +68,25 @@
   color: #333;
 }
 
+.danger-btn {
+  background: #DC2626;
+  color: #fff;
+}
+
+.danger-btn:hover {
+  background: #B91C1C;
+}
+
 .export-btn {
   background: #2563eb;
   color: white;
+}
+
+/* The backup page's buttons are English-labelled. The global .btn
+   uses the Urdu display font, whose Latin glyphs sit off-centre and
+   space unevenly; English UI text belongs in the UI font. */
+.backup-page .btn {
+  font-family: var(--font-ui);
 }
 
 .btn.btn-disabled {

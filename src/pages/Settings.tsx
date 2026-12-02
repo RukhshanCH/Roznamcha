@@ -22,6 +22,7 @@ export default function Settings() {
     const [accountSaving, setAccountSaving] = useState(false);
 
     const [signOutError, setSignOutError] = useState('');
+    const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
     const handleSignOut = async () => {
         setSignOutError('');
         try {
@@ -821,9 +822,44 @@ export default function Settings() {
                     Signed in as {user?.email}. Sign out of Roznamcha on this device.
                 </p>
                 {signOutError && <p role="alert" className="auth-error">{signOutError}</p>}
-                <button className="btn btn-danger" type="button" onClick={handleSignOut}>
+                <button className="btn btn-danger" type="button" onClick={() => setShowSignOutConfirm(true)}>
                     <LogOut size={14} /> Sign Out
                 </button>
+                {showSignOutConfirm && (
+                    <div
+                        className="modal-overlay"
+                        onPointerDown={(e) => {
+                            if (e.target === e.currentTarget) setShowSignOutConfirm(false);
+                        }}
+                    >
+                        <div
+                            className="modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Confirm sign out"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <h4>Sign Out</h4>
+                            <p>Are you sure you want to sign out?</p>
+                            <div className="modal-actions">
+                                <button type="button" className="btn cancel-btn" onClick={() => setShowSignOutConfirm(false)}>
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-danger"
+                                    autoFocus
+                                    onClick={() => {
+                                        setShowSignOutConfirm(false);
+                                        void handleSignOut();
+                                    }}
+                                >
+                                    Sign Out
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

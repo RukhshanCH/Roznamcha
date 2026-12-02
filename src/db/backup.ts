@@ -6,5 +6,6 @@ export {
   exportMonthlyData,
   exportByDateRange,
   importBackup,
-  checkWeeklyBackup
+  checkMonthlyBackup,
+  recordMonthlyBackup
 } from '@/db/primaryBackup';

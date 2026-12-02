@@ -3,6 +3,8 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { customerAtom, editingEntryAtomCs, isModalOpenAtomCs, searchAtom, showModalAtom } from '@/store/atoms';
 import type { CustomerEntry } from '@/types';
 import { forwardRef } from "react";
+import { usePaginatedList } from "@/lib/pagination";
+import Pagination from "@/components/ui/TablePagination";
 
 interface Props {
     transactions: CustomerEntry[];
@@ -16,7 +18,8 @@ const TransactionTableCs = forwardRef<HTMLTableElement, Props>(
         const [, setIsModalOpen] = useAtom(isModalOpenAtomCs);
         const [, setShowModal] = useAtom(showModalAtom);
         const search = useAtomValue(searchAtom);
-        
+        const pagination = usePaginatedList(transactions);
+
         const handleEdit = (entry: CustomerEntry) => {
             setEditingEntry(entry);
             setIsModalOpen(true);
@@ -46,6 +49,14 @@ const TransactionTableCs = forwardRef<HTMLTableElement, Props>(
 
         return (
             <div className="table-container">
+                <Pagination
+                    className="pagination-top"
+                    page={pagination.page}
+                    totalPages={pagination.totalPages}
+                    totalItems={pagination.totalItems}
+                    pageSize={pagination.pageSize}
+                    onPageChange={pagination.setPage}
+                />
                 <table className="data-table" ref={ref}>
                     <thead>
                         <tr>
@@ -60,9 +71,9 @@ const TransactionTableCs = forwardRef<HTMLTableElement, Props>(
                         </tr>
                     </thead>
                     <tbody>
-                        {transactions.map((entry, index) => (
+                        {pagination.pageItems.map((entry, index) => (
                             <tr key={entry.id}>
-                                <td className="serial">{index + 1}</td>
+                                <td className="serial">{pagination.startIndex + index + 1}</td>
                                 <td className="name-cell">
                                     {highlightText(entry.name, search)}
                                 </td>
@@ -112,6 +123,13 @@ const TransactionTableCs = forwardRef<HTMLTableElement, Props>(
                         )}
                     </tbody>
                 </table>
+                <Pagination
+                    page={pagination.page}
+                    totalPages={pagination.totalPages}
+                    totalItems={pagination.totalItems}
+                    pageSize={pagination.pageSize}
+                    onPageChange={pagination.setPage}
+                />
             </div>
         );
     })

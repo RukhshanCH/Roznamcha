@@ -99,20 +99,30 @@ export async function importBackup(file: File) {
   return result;
 }
 
-export async function checkWeeklyBackup(): Promise<void> {
+// Monthly backup reminder. The check only decides whether the prompt
+// is due (a calendar month after the last recorded backup); App.tsx
+// shows the confirmation as a modal and reports the choice back via
+// recordMonthlyBackup. The first visit only stamps the first-seen
+// date and never prompts.
+export async function checkMonthlyBackup(): Promise<boolean> {
   const lastBackup = await getSetting<string>('localStorage:lastBackup');
   const firstSeen = await getSetting<string>('localStorage:backupFirstVisitSeen');
-  const week = 7 * 24 * 60 * 60 * 1000;
 
   if (!firstSeen) {
     await setSetting('localStorage:backupFirstVisitSeen', Date.now().toString());
-    return;
+    return false;
   }
-  if (lastBackup && Date.now() - Number(lastBackup) < week) return;
+  if (!lastBackup) return true;
 
-  const confirmed = window.confirm(
-    'Would you like to download a weekly backup of your Roznamcha data now? (Recommended)',
-  );
-  if (confirmed) await exportWeeklyData();
+  const dueDate = new Date(Number(lastBackup));
+  dueDate.setMonth(dueDate.getMonth() + 1);
+  return Date.now() >= dueDate.getTime();
+}
+
+// Records the user's answer to the reminder. Downloading runs the
+// usual export; either way the time is stamped, so declining snoozes
+// the reminder for another month (same behaviour as the old prompt).
+export async function recordMonthlyBackup(download: boolean): Promise<void> {
+  if (download) await exportWeeklyData();
   await setSetting('localStorage:lastBackup', Date.now().toString());
 }
