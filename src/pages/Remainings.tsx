@@ -7,6 +7,7 @@ import { alertAtom, alertMessageAtom, alertTypeAtom, editingEntryAtom, entriesAt
 import { deleteEntry, getAllEntries, renumberEntries } from '@/db/roznamcha';
 import EntryFormModal from '@/components/ui/EntryFormModal';
 import Modal from '@/components/ui/Modal';
+import { matchesSearch } from '@/lib/forgivingInput';
 
 export default function Remainings() {
     const [entries, setEntries] = useAtom(entriesAtom);
@@ -20,11 +21,9 @@ export default function Remainings() {
 
     const filteredRemainings = useMemo(() => entries.filter((e) => {
 
-        const matchesSearch =
-            e.name.toLowerCase().includes(search.toLowerCase()) ||
-            e.mobileNumber.includes(search);
+        const matchesQuery = matchesSearch([e.name, e.mobileNumber], search);
 
-        return Number(e.remaining) > 0 && matchesSearch && !e.note.includes("Dated");
+        return Number(e.remaining) > 0 && matchesQuery && !e.note.includes("Dated");
     }), [entries, search]);
 
     // Load data

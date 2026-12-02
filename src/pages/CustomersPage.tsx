@@ -6,6 +6,7 @@ import EntryFormModalCs from "@/components/ui/EntryFormModalCs";
 import { useEffect, useMemo, useRef } from "react";
 import { deleteEntryCs, getCustomers, renumberEntriesCs } from '@/db/customers';
 import Modal from "@/components/ui/Modal";
+import { matchesSearch } from "@/lib/forgivingInput";
 
 export default function CustomersPage() {
   const [, setIsModalOpen] = useAtom(isModalOpenAtomCs);
@@ -20,14 +21,7 @@ export default function CustomersPage() {
 
   const filteredTransactions = useMemo(
     () =>
-      customers.filter((t) => {
-        const query = search.toLowerCase();
-
-        return (
-          t.name.toLowerCase().includes(query) ||
-          t.mobileNumber.toLowerCase().includes(query)
-        );
-      }),
+      customers.filter((t) => matchesSearch([t.name, t.mobileNumber], search)),
     [customers, search]
   );
 

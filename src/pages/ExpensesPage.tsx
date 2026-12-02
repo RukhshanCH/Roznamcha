@@ -7,6 +7,7 @@ import EntryFormModalEx from "@/components/ui/EntryFormModalEx";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { deleteEntryEx, getEntriesByDateEx, getExpenses, renumberEntriesEx } from '@/db/expenses';
 import Modal from "@/components/ui/Modal";
+import { matchesSearch } from "@/lib/forgivingInput";
 
 export default function ExpensesPage() {
   const [, setExpenses] = useAtom(expensesAtom);
@@ -21,15 +22,9 @@ export default function ExpensesPage() {
   const [, setType] = useAtom(alertTypeAtom);
   const [, setMessage] = useAtom(alertMessageAtom);
 
-  const filteredTransactions = useMemo(() => expenses.filter((t) => {
-    const query = search.toLowerCase();
-
-    return (
-      t.name.toLowerCase().includes(query) ||
-      t.description.toLowerCase().includes(query) ||
-      String(t.amount).includes(query)
-    );
-  }), [expenses, search]);
+  const filteredTransactions = useMemo(() => expenses.filter((t) =>
+    matchesSearch([t.name, t.description, t.amount], search)
+  ), [expenses, search]);
 
   // See RoznamchaPage: must stay useCallback — it is a dependency of the
   // load effect; a plain function recreates every render and loops

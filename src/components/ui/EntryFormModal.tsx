@@ -3,6 +3,8 @@ import { useAtom } from 'jotai';
 import { X } from 'lucide-react';
 import { entriesAtom, selectedDateAtom, isModalOpenAtom, editingEntryAtom, remainingPlusAtom, alertAtom, alertMessageAtom, alertTypeAtom } from '@/store/atoms';
 import { addEntry, updateEntry, getEntriesByDate, getAllEntries } from '@/db/roznamcha';
+import { parseAmountInput } from '@/lib/forgivingInput';
+import { loadLastPaymentMethod, saveLastPaymentMethod } from '@/lib/frequencyPrefs';
 
 interface Props {
   isRemaining: Boolean
@@ -31,8 +33,8 @@ export default function EntryFormModal({ isRemaining }: Props) {
   const [, setMessage] = useAtom(alertMessageAtom);
 
   const isDisabled = remainingPlusValue
-    ? !(Number(formData.remainingPlus) > 0 && Number(formData.remainingPlus) <= (editingEntry?.remaining ?? 0))
-    : !formData.name || Number(formData.total) < 0 || Number(formData.advance) < 0 || Number(formData.advance) > Number(formData.total);
+    ? !(parseAmountInput(formData.remainingPlus) > 0 && parseAmountInput(formData.remainingPlus) <= (editingEntry?.remaining ?? 0))
+    : !formData.name || parseAmountInput(formData.total) < 0 || parseAmountInput(formData.advance) < 0 || parseAmountInput(formData.advance) > parseAmountInput(formData.total);
 
   useEffect(() => {
     if (editingEntry) {
@@ -55,7 +57,9 @@ export default function EntryFormModal({ isRemaining }: Props) {
         remaining: '',
         remainingPlus: '',
         note: '',
-        paymentMethod: 'cash',
+        // Frequency of Use: a new entry starts with the payment
+        // method picked last time, not always cash.
+        paymentMethod: loadLastPaymentMethod(),
       });
     }
   }, [editingEntry]);
@@ -86,9 +90,9 @@ export default function EntryFormModal({ isRemaining }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const total = Number(formData.total) || 0;
-    const advance = Number(formData.advance) || 0;
-    const remainingPlus = Number(formData.remainingPlus) || 0;
+    const total = parseAmountInput(formData.total);
+    const advance = parseAmountInput(formData.advance);
+    const remainingPlus = parseAmountInput(formData.remainingPlus);
     const entryData = {
       name: formData.name,
       mobileNumber: formData.mobileNumber,
@@ -178,6 +182,8 @@ export default function EntryFormModal({ isRemaining }: Props) {
           serialNo: nextSerial,
           debtId: crypto.randomUUID(),
         });
+
+        saveLastPaymentMethod(formData.paymentMethod);
 
         setType('success');
         setMessage('اندراج محفوظ کر دیا گیا ہے۔');

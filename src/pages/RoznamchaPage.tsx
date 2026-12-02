@@ -10,6 +10,7 @@ import { deleteEntry, getAllEntries, getEntriesByDate, renumberEntries } from '@
 import { useSetting } from "@/hooks/useSetting";
 import { urduFontPath } from "@/fonts/urduFonts";
 import type { JournalEntry } from '@/types';
+import { matchesSearch } from '@/lib/forgivingInput';
 
 const EntryFormModal = lazy(() => import('@/components/ui/EntryFormModal'));
 const PrintableRoznamcha = lazy(() => import('@/components/ui/PrintableRoznamcha'));
@@ -65,23 +66,13 @@ export default function RoznamchaPage() {
     });
   }, []);
 
-  const filteredTransactions = useMemo(() => entries.filter((t) => {
-    const query = search.toLowerCase();
-    return (
-      t.name.toLowerCase().includes(query) ||
-      t.mobileNumber.toLowerCase().includes(query) ||
-      t.note.toLowerCase().includes(query)
-    );
-  }), [entries, search]);
+  const filteredTransactions = useMemo(() => entries.filter((t) =>
+    matchesSearch([t.name, t.mobileNumber, t.note], search)
+  ), [entries, search]);
 
-  const filteredTransactionsEx = useMemo(() => entriesEx.filter((t) => {
-    const query = search.toLowerCase();
-    return (
-      t.name.toLowerCase().includes(query) ||
-      t.description.toLowerCase().includes(query) ||
-      String(t.amount).includes(query)
-    );
-  }), [entriesEx, search]);
+  const filteredTransactionsEx = useMemo(() => entriesEx.filter((t) =>
+    matchesSearch([t.name, t.description, t.amount], search)
+  ), [entriesEx, search]);
 
   // useCallback is load-bearing here: the load effect below lists
   // refreshEntries as a dependency. As a plain function it was recreated

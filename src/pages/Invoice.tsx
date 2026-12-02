@@ -1,5 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { buildInvoiceCatalog, DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
+import { parseAmountInput } from "@/lib/forgivingInput";
+import { frequentItemValues, loadItemUsage, recordItemUsage, type ItemUsage } from "@/lib/frequencyPrefs";
 import { generateInvoiceNumber, initDB, saveInvoiceCounter } from '@/db/roznamcha';
 import { useSetting } from "@/hooks/useSetting";
 import Logo from "../assets/Logo.webp";
@@ -51,6 +53,21 @@ const Invoice: React.FC = () => {
   const PRICE_MAP = catalog.priceMap;
   const DEFAULT_FLEX = catalog.defaultValue;
   const itemsTouchedRef = useRef(false);
+
+  // Frequency of Use + Hick's Law: items this device picks again and
+  // again are counted, and the dropdown leads with a short
+  // "Frequently used" group so the common pick is a 1-of-5 choice
+  // instead of a full-catalogue scan. The full catalogue stays below.
+  const [itemUsage, setItemUsage] = useState<ItemUsage>(() => loadItemUsage());
+  const frequentOptions = useMemo(() => {
+    const byValue = new Map<string, { value: string; label: string }>();
+    for (const group of catalog.groups) {
+      for (const opt of group.options) byValue.set(opt.value, opt);
+    }
+    return frequentItemValues(itemUsage, new Set(byValue.keys()))
+      .map((value) => byValue.get(value)!)
+      .filter(Boolean);
+  }, [catalog, itemUsage]);
 
   // The first row starts from the built-in defaults (today's behaviour);
   // once the shop's saved catalogue has loaded, swap the untouched first
@@ -126,9 +143,9 @@ const Invoice: React.FC = () => {
     (sum, item) => sum + calculateRowAmount(item),
     0
   );
-  const extraTotal = extraCharges.reduce((sum, label) => sum + (Number(extraAmounts[label]) || 0), 0);
+  const extraTotal = extraCharges.reduce((sum, label) => sum + parseAmountInput(extraAmounts[label]), 0);
   const TotalSum = Number(grandTotal) + extraTotal;
-  const Remaining = Number(TotalSum) - Number(paid);
+  const Remaining = Number(TotalSum) - parseAmountInput(paid);
 
   // ── Handlers ───────────────────────────────────────────────
   const addRow = () => {
@@ -173,8 +190,10 @@ const Invoice: React.FC = () => {
   ) => {
     let value: string | number = rawValue;
     if (field !== "description") {
-      value = parseFloat(rawValue) || 0;
+      value = parseAmountInput(rawValue);
       if (value < 0) value = 0;
+    } else {
+      setItemUsage(recordItemUsage(rawValue));
     }
 
     itemsTouchedRef.current = true;
@@ -420,6 +439,15 @@ const Invoice: React.FC = () => {
                       updateItem(item.id, "description", e.target.value)
                     }
                   >
+                    {frequentOptions.length > 0 && (
+                      <optgroup label="Frequently used">
+                        {frequentOptions.map((opt) => (
+                          <option key={`freq-${opt.value}`} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                     {catalog.groups.map((group) => (
                       <optgroup key={group.group} label={group.group}>
                         {group.options.map((opt) => (

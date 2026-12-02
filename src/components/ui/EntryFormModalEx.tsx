@@ -3,6 +3,7 @@ import { useAtom } from 'jotai';
 import { X } from 'lucide-react';
 import { isModalOpenAtomEx, editingEntryAtomEx, expensesAtom, selectedDateAtom, alertAtom, alertMessageAtom, alertTypeAtom } from '@/store/atoms';
 import { updateEntryEx, addEntryEx, getEntriesByDateEx } from '@/db/expenses';
+import { parseAmountInput } from '@/lib/forgivingInput';
 
 const initialFormData = {
     name: '',
@@ -65,7 +66,7 @@ export default function EntryFormModalEx() {
         const entryData = {
             name: formData.name,
             description: formData.description,
-            amount: parseFloat(formData.amount) || 0,
+            amount: parseAmountInput(formData.amount),
             date: editingEntry?.date ?? selectedDate,
             createdAt: editingEntry?.createdAt || Date.now(),
         };
