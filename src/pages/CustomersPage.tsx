@@ -1,6 +1,6 @@
 import { useAtom, useAtomValue } from "jotai";
 import { alertAtom, alertMessageAtom, alertTypeAtom, customerAtom, editingEntryAtomCs, isModalOpenAtomCs, searchAtom, selectedDateAtom } from "@/store/atoms";
-import { FileDown, Plus, Share2 } from "lucide-react";
+import { FileDown, Plus, Share2, Trash2 } from "lucide-react";
 import TransactionTableCs from "@/components/ui/TransactionTableCs";
 import EntryFormModalCs from "@/components/ui/EntryFormModalCs";
 import { useEffect, useMemo, useRef } from "react";
@@ -192,6 +192,9 @@ export default function CustomersPage() {
         handleSubmit={() => handleDelete()}
         type="button"
         aria-label="Delete Entry"
+        badge={<Trash2 />}
+        submitClassName="danger-btn"
+        submitIcon={<Trash2 size={16} />}
       />
 
       <h1 style={{ fontFamily: 'var(--font-primary)', fontSize: '2rem', marginBottom: '16px' }}>

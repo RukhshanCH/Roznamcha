@@ -1030,6 +1030,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   background: white;
   color: var(--text-primary);
   border-bottom: 1px solid var(--border-color);
+  /* Slim, centred title band: less vertical padding so the
+     band takes less height. */
+  text-align: center;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 .table-title {
@@ -1038,10 +1043,19 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   gap: 18px;
 }
 
+/* Nastaliq ink hangs low in its line box, so in the title band
+   the text sat in the lower half while the hairlines (centred on
+   the band) crossed its top. The inner span shifts the ink up
+   until it centres on the band; the hairlines stay put. */
+.table-title-text {
+  display: inline-block;
+  transform: translateY(-12px);
+}
+
 .table-title::before,
 .table-title::after {
   content: "";
-  width: 72px;
+  width: 120px;
   height: 1px;
   background: #C3D1FB;
 }
@@ -1159,7 +1173,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(71, 82, 116, 0.45);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1169,13 +1184,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .modal-content {
   background: white;
-  border-radius: 16px;
+  border-radius: 24px;
+  direction: rtl;
   padding: 24px;
   width: 90%;
   max-width: 600px;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 24px 60px rgba(29, 41, 66, 0.25);
   animation: slideUp 200ms ease;
 }
 
@@ -1183,14 +1199,38 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  /* Header band from the reference dialog design: a pale band
+     across the top of the form modals. */
+  margin: -24px -24px 20px;
+  padding: 14px 24px;
+  background: #EFF4FE;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 24px 24px 0 0;
 }
 
 .modal-title {
   font-family: var(--font-primary);
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 600;
   color: var(--text-primary);
+  position: relative;
+  padding-bottom: 8px;
+}
+
+/* Short blue accent line under the title's start (reference). */
+.modal-title::after {
+  content: "";
+  position: absolute;
+  /* On the header band's bottom border: the title's bottom edge
+     sits 14px (band padding) + 1px (border) above it, so -16px
+     centres the 3px line on the border. Slightly narrower now. */
+  bottom: -16px;
+  inset-inline-start: 50%;
+  transform: translateX(50%);
+  width: 36px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent-blue);
 }
 
 .modal-close {
@@ -1225,8 +1265,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .form-label {
   display: block;
   font-family: var(--font-primary);
-  font-size: 0.875rem;
-  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  color: var(--text-primary);
   margin-bottom: 6px;
 }
 
@@ -1263,6 +1303,64 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   gap: 12px;
   justify-content: flex-end;
   margin-top: 20px;
+}
+
+/* Form-modal inputs follow the reference dialog: a little taller,
+   softer corners, and a grey field icon at the inline start. */
+.modal-content .form-input {
+  height: 46px;
+  border-radius: 10px;
+  border-color: #D9DEE8;
+}
+
+.input-icon-wrap {
+  position: relative;
+}
+
+.input-icon-wrap > svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94A3B8;
+  pointer-events: none;
+}
+
+.input-icon-wrap .form-input {
+  padding-inline-start: 40px;
+}
+
+/* Phone inputs render LTR by default in the browser, which put
+   the placeholder on the left and the icon-side padding on the
+   wrong side; RTL anchors the number at the start (right),
+   beside the field icon. The digits themselves still render
+   left-to-right. */
+.input-icon-wrap input[type="tel"] {
+  direction: rtl;
+}
+
+.modal-content .urdu-btn-text,
+.modal .urdu-btn-text {
+  transform: translateY(-3px);
+}
+
+/* Entry-modal footer: payment methods at the start, actions at
+   the end, on one row (reference dialog design). */
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.modal-footer .form-group {
+  margin-bottom: 0;
+}
+
+.modal-footer .form-actions {
+  margin-top: 0;
 }
 
 .btn {
@@ -1713,8 +1811,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   /* ensure toggle button visible */
 }
 
-/* Prevent accidental transform inheritance on children */
-.sidebar * {
+/* Prevent accidental transform inheritance on children. The
+   sign-out modal renders inside the sidebar; its subtree is
+   exempt, or the blanket rule silently kills the modal's own
+   transforms (the Urdu button-text centring, the open
+   animation) — item 29.3. */
+.sidebar *:not(.modal, .modal *) {
   transform: none !important;
 }
 

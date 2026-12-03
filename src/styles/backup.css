@@ -2,7 +2,8 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, .5);
+  background: rgba(71, 82, 116, 0.45);
+  backdrop-filter: blur(3px);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -14,19 +15,218 @@
 /* Modal */
 .modal {
   text-align: center;
-  width: 400px;
+  width: 420px;
   max-width: 90%;
   background: #fff;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 20px 50px rgba(0,0,0,.2);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 24px 60px rgba(29, 41, 66, .28);
+  position: relative;
+  direction: rtl;
 
   animation: slideUp .25s ease;
 }
 
+/* Confirmation-dialog badge: a soft tinted circle with the
+   action's icon, centred above the title (reference design). */
+.confirm-badge {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #FBD7D8;
+  color: #DC474A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px;
+}
+
+.confirm-badge.blue {
+  background: #E1EBFE;
+  color: var(--accent-blue);
+}
+
+.confirm-badge svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* Import confirmation panel (reference design, item 30): a
+   pale panel with the record total, per-store stats and a note. */
+.modal.import-modal {
+  width: 560px;
+}
+
+.import-panel {
+  background: #EAF1FE;
+  border: 1px solid #BCD3FD;
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-top: 4px;
+}
+
+.import-total-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-primary);
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.import-total-num {
+  font-family: var(--font-ui);
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--accent-blue);
+  margin-inline: 4px;
+}
+
+.import-info-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.import-stats {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+  /* One row on desktop: the stats share the panel width equally
+     (flex below) instead of wrapping mid-row, which also stranded
+     a divider under the wrapped stat (item 32). */
+  flex-wrap: nowrap;
+}
+
+.import-stat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 14px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.import-stat + .import-stat {
+  border-inline-start: 1px solid #BCD3FD;
+}
+
+.import-stat-chip {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #DCE8FD;
+  color: var(--accent-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.import-stat-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.import-stat-num {
+  font-family: var(--font-ui);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--accent-blue);
+}
+
+.import-stat-label {
+  font-family: var(--font-primary);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+/* Small screens: the stats wrap two per row with a real row
+   gap, and the between-stat dividers go away (a wrapped stat's
+   divider rendered as a stray line under the row above). */
+@media (max-width: 640px) {
+  .import-stats {
+    flex-wrap: wrap;
+    row-gap: 20px;
+  }
+
+  .import-stat {
+    flex: 1 1 42%;
+  }
+
+  .import-stat + .import-stat {
+    border-inline-start: none;
+  }
+}
+
+.import-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #BCD3FD;
+  font-family: var(--font-primary);
+  color: var(--text-primary);
+}
+
+.import-note svg {
+  color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+/* Close (x) button for the centred dialogs. */
+.modal-close-x {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748B;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.modal-close-x:hover {
+  background: #F1F5F9;
+}
+
+.modal p {
+  color: #64748B;
+  /* Nastaliq ink needs the roomier leading when the message
+     wraps to two lines. */
+  line-height: 1.9;
+}
+
 .modal h4 {
   margin-top: 0;
-  margin-bottom: 20px;
+  /* Nastaliq title ink paints below its line box; the extra
+     margin keeps it clear of the message line. */
+  margin-bottom: 22px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.modal h2 {
+  margin-top: 0;
+  color: var(--text-primary);
 }
 
 .date-group {
@@ -55,26 +255,28 @@
 
 .modal-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 12px;
+  /* Clear gap between the message text and the buttons. */
+  margin-top: 20px;
 }
 
 .modal-actions.urdu {
-  justify-content: flex-start;
+  justify-content: center;
 }
 
 .cancel-btn {
-  background: #e5e7eb;
-  color: #333;
+  background: #EDF0F5;
+  color: var(--text-primary);
 }
 
 .danger-btn {
-  background: #DC2626;
+  background: #DC474A;
   color: #fff;
 }
 
 .danger-btn:hover {
-  background: #B91C1C;
+  background: #C93B3F;
 }
 
 .export-btn {

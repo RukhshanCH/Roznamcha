@@ -2,7 +2,7 @@ import { useAtom, useAtomValue } from 'jotai';
 import { Link, useLocation, useNavigate } from '@/router';
 import {
   BookOpen, ReceiptText, LayoutDashboard, Users, MinusCircle,
-  CloudUpload, Wallet, Trash, Settings, Building2, LogOut,
+  CloudUpload, Wallet, Trash, Settings, Building2, LogOut, X,
 } from 'lucide-react';
 import { sidebarCollapsedAtom, userAtom } from '@/store/atoms';
 import { useEffect, useRef, useState } from 'react';
@@ -30,6 +30,15 @@ export default function Sidebar() {
   const [profilePic] = useSetting<string | null>("profilePic", null);
   const [signOutError, setSignOutError] = useState('');
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+
+  useEffect(() => {
+    if (!showSignOutConfirm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowSignOutConfirm(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showSignOutConfirm]);
 
   const handleSignOut = async () => {
     setSignOutError('');
@@ -172,11 +181,15 @@ export default function Sidebar() {
             aria-label="Confirm sign out"
             onClick={(e) => e.stopPropagation()}
           >
-            <h4>Sign Out</h4>
-            <p>Are you sure you want to sign out?</p>
+            <button type="button" className="modal-close-x" onClick={() => setShowSignOutConfirm(false)} aria-label="Close">
+              <X size={18} />
+            </button>
+            <div className="confirm-badge"><LogOut /></div>
+            <h4>سائن آؤٹ</h4>
+            <p>کیا آپ واقعی سائن آؤٹ کرنا چاہتے ہیں؟</p>
             <div className="modal-actions">
               <button type="button" className="btn cancel-btn" onClick={() => setShowSignOutConfirm(false)}>
-                Cancel
+                <span className="urdu-btn-text">منسوخ</span>
               </button>
               <button
                 type="button"
@@ -187,7 +200,7 @@ export default function Sidebar() {
                   void handleSignOut();
                 }}
               >
-                Sign Out
+                <LogOut size={16} /> <span className="urdu-btn-text">سائن آؤٹ</span>
               </button>
             </div>
           </div>

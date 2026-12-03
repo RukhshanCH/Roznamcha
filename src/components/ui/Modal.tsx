@@ -10,9 +10,15 @@ interface ModalProps {
     children?: React.ReactNode;
     type?: "button" | "submit" | "reset";
     ariaLabel?: string;
+    /* Confirmation-dialog badge (reference design): an icon in a
+       soft tinted circle above the title. */
+    badge?: React.ReactNode;
+    badgeTone?: "red" | "blue";
+    submitClassName?: string;
+    submitIcon?: React.ReactNode;
 }
 
-const Modal = ({ title, submitText, handleSubmit, children, type = "button", ariaLabel }: ModalProps) => {
+const Modal = ({ title, submitText, handleSubmit, children, type = "button", ariaLabel, badge, badgeTone = "red", submitClassName = "export-btn", submitIcon }: ModalProps) => {
     const [showModal, setShowModal] = useAtom(showModalAtom);
 
     const onSubmit = async () => {
@@ -46,6 +52,9 @@ const Modal = ({ title, submitText, handleSubmit, children, type = "button", ari
                         className="modal"
                         onClick={(e) => e.stopPropagation()}
                     >
+                        {badge && (
+                            <div className={`confirm-badge${badgeTone === "blue" ? " blue" : ""}`}>{badge}</div>
+                        )}
                         <h4>{title}</h4>
                         {children}
 
@@ -60,12 +69,13 @@ const Modal = ({ title, submitText, handleSubmit, children, type = "button", ari
                             </button>
 
                             <button
-                                className="btn export-btn"
+                                className={`btn ${submitClassName}`}
                                 onClick={onSubmit}
                                 type={type}
                                 aria-label={ariaLabel}
                                 autoFocus
                             >
+                                {submitIcon}
                                 <span className="urdu-btn-text">{submitText}</span>
                             </button>
                         </div>

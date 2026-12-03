@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import { Link } from '@/router';
-import { Printer, FileDown, Share2 } from 'lucide-react';
+import { Printer, FileDown, Share2, Trash2 } from 'lucide-react';
 import TransactionTable from '@/components/ui/TransactionTable';
 import { alertAtom, alertMessageAtom, alertTypeAtom, editingEntryAtom, entriesAtom, searchAtom, selectedDateAtom } from '@/store/atoms';
 import { deleteEntry, getAllEntries, renumberEntries } from '@/db/roznamcha';
@@ -190,6 +190,9 @@ export default function Remainings() {
                 handleSubmit={() => handleDelete()}
                 type="button"
                 aria-label="Delete Entry"
+            badge={<Trash2 />}
+            submitClassName="danger-btn"
+            submitIcon={<Trash2 size={16} />}
             />
 
             <h1 className="page-title">بقیہ جات</h1>

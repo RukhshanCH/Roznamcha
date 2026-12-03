@@ -1,9 +1,9 @@
-import { useState, useRef, type ChangeEvent, type FormEvent } from "react";
+import { useState, useRef, useEffect, type ChangeEvent, type FormEvent } from "react";
 import { useSetting } from "@/hooks/useSetting";
 import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt } from "lucide-react";
 import { DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, sanitizeInvoiceGroups, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
-import { useAtomValue } from 'jotai';
-import { userAtom } from '@/store/atoms';
+import { useAtom, useAtomValue } from 'jotai';
+import { userAtom, alertAtom, alertTypeAtom, alertMessageAtom } from '@/store/atoms';
 import { changeUserEmail, changeUserPassword, signOutUser, updateUserProfile } from '@/hooks/useAuth';
 
 export default function Settings() {
@@ -21,7 +21,19 @@ export default function Settings() {
     const [accountSaving, setAccountSaving] = useState(false);
 
     const [signOutError, setSignOutError] = useState('');
+    const [, setAlert] = useAtom(alertAtom);
+    const [, setAlertType] = useAtom(alertTypeAtom);
+    const [, setAlertMessage] = useAtom(alertMessageAtom);
     const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+
+    useEffect(() => {
+        if (!showSignOutConfirm) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setShowSignOutConfirm(false);
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [showSignOutConfirm]);
     const handleSignOut = async () => {
         setSignOutError('');
         try {
@@ -127,7 +139,10 @@ export default function Settings() {
         if (!file) return;
 
         if (file.size > 2 * 1024 * 1024) {
-            alert("Image size should be less than 2MB");
+            setAlertType("error");
+            setAlertMessage("تصویر کا سائز 2MB سے کم ہونا چاہیے۔");
+            setAlert(true);
+            setTimeout(() => setAlert(false), 3000);
             return;
         }
 
@@ -850,22 +865,26 @@ export default function Settings() {
                             aria-label="Confirm sign out"
                             onClick={(e) => e.stopPropagation()}
                         >
-                            <h4>Sign Out</h4>
-                            <p>Are you sure you want to sign out?</p>
+                            <button type="button" className="modal-close-x" onClick={() => setShowSignOutConfirm(false)} aria-label="Close">
+                                <X size={18} />
+                            </button>
+                            <div className="confirm-badge"><LogOut /></div>
+                            <h4>سائن آؤٹ</h4>
+                            <p>کیا آپ واقعی سائن آؤٹ کرنا چاہتے ہیں؟</p>
                             <div className="modal-actions">
                                 <button type="button" className="btn cancel-btn" onClick={() => setShowSignOutConfirm(false)}>
-                                    Cancel
+                                    <span className="urdu-btn-text">منسوخ</span>
                                 </button>
                                 <button
                                     type="button"
-                                    className="btn btn-danger"
+                                    className="btn danger-btn"
                                     autoFocus
                                     onClick={() => {
                                         setShowSignOutConfirm(false);
                                         void handleSignOut();
                                     }}
                                 >
-                                    Sign Out
+                                    <LogOut size={16} /> <span className="urdu-btn-text">سائن آؤٹ</span>
                                 </button>
                             </div>
                         </div>

@@ -5,6 +5,8 @@ import { frequentItemValues, loadItemUsage, recordItemUsage, type ItemUsage } fr
 import { generateInvoiceNumber, initDB, saveInvoiceCounter } from '@/db/roznamcha';
 import { useSetting } from "@/hooks/useSetting";
 import { Building2 } from "lucide-react";
+import { useAtom } from "jotai";
+import { alertAtom, alertTypeAtom, alertMessageAtom } from "@/store/atoms";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -59,6 +61,9 @@ const Invoice: React.FC = () => {
   // "Frequently used" group so the common pick is a 1-of-5 choice
   // instead of a full-catalogue scan. The full catalogue stays below.
   const [itemUsage, setItemUsage] = useState<ItemUsage>(() => loadItemUsage());
+  const [, setAlert] = useAtom(alertAtom);
+  const [, setAlertType] = useAtom(alertTypeAtom);
+  const [, setAlertMessage] = useAtom(alertMessageAtom);
   const frequentOptions = useMemo(() => {
     const byValue = new Map<string, { value: string; label: string }>();
     for (const group of catalog.groups) {
@@ -341,11 +346,10 @@ const Invoice: React.FC = () => {
       pdf.save(`Invoice__${next.invoiceNo}.pdf`);
     } catch (error: unknown) {
       console.error("PDF Error:", error);
-      alert(
-        error instanceof Error
-          ? error.message
-          : "PDF ڈاؤن لوڈ کرنے میں خرابی۔ براہ کرم دوبارہ کوشش کریں۔"
-      );
+      setAlertType("error");
+      setAlertMessage("PDF ڈاؤن لوڈ کرنے میں خرابی۔ براہ کرم دوبارہ کوشش کریں۔");
+      setAlert(true);
+      setTimeout(() => setAlert(false), 3000);
     } finally {
       setDownloading(false);
       handleReset();

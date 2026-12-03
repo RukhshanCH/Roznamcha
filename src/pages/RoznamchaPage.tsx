@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import { Link } from '@/router';
-import { CalendarDays, Printer, Plus, FileDown, Share2, Files, Loader2 } from 'lucide-react';
+import { CalendarDays, Printer, Plus, FileDown, Share2, Files, Loader2, Trash2 } from 'lucide-react';
 import SummaryCard from '@/components/ui/SummaryCard';
 import TransactionTable from '@/components/ui/TransactionTable';
 import { entriesAtom, selectedDateAtom, isModalOpenAtom, editingEntryAtom, searchAtom, expensesAtom, showAllAtom, remainingPlusAtom, alertAtom, alertMessageAtom, alertTypeAtom } from '@/store/atoms';
@@ -349,6 +349,9 @@ export default function RoznamchaPage() {
         handleSubmit={() => handleDelete()}
         type="button"
         aria-label="Delete Entry"
+        badge={<Trash2 />}
+        submitClassName="danger-btn"
+        submitIcon={<Trash2 size={16} />}
       />
 
       <div className="header">

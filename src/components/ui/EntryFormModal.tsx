@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai';
-import { X } from 'lucide-react';
+import { X, User, Phone, Wallet, CreditCard, Banknote, StickyNote, Save, RotateCcw } from 'lucide-react';
 import { entriesAtom, selectedDateAtom, isModalOpenAtom, editingEntryAtom, remainingPlusAtom, alertAtom, alertMessageAtom, alertTypeAtom } from '@/store/atoms';
 import { addEntry, updateEntry, getEntriesByDate, getAllEntries } from '@/db/roznamcha';
 import { parseAmountInput } from '@/lib/forgivingInput';
@@ -235,7 +235,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
             <>
               <div className="form-group">
                 <label htmlFor="name" className="form-label">نام</label>
-                <input
+                <div className="input-icon-wrap"><User size={18} /><input
                   type="text"
                   aria-label="Customer Name"
                   id="name"
@@ -245,14 +245,14 @@ export default function EntryFormModal({ isRemaining }: Props) {
                   placeholder="گاہک کا نام"
                   autoFocus
                   required
-                />
+                /></div>
               </div>
 
               <div className="form-group">
                 <label className="form-label" htmlFor="mobileNumber">
                   موبائل نمبر
                 </label>
-                <input
+                <div className="input-icon-wrap"><Phone size={18} /><input
                   type="tel"
                   aria-label="Customer Mobile Number"
                   id="mobileNumber"
@@ -261,13 +261,14 @@ export default function EntryFormModal({ isRemaining }: Props) {
                   value={formData.mobileNumber}
                   onChange={(e) => handleChange('mobileNumber', e.target.value)}
                   placeholder="0300-1234567"
-                />
+                /></div>
               </div>
             </>
           ) : (
             <div className="form-group">
               <label className="form-label">نام</label>
-              <div className="form-input" style={{ display: 'flex', alignItems: 'center', background: 'var(--bg-primary)', color: 'var(--text-secondary)' }}>
+              <div className="form-input" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-primary)', color: 'var(--text-secondary)' }}>
+                <User size={18} style={{ color: '#94A3B8', flexShrink: 0 }} />
                 {formData.name}
                 {formData.mobileNumber ? ` — ${formData.mobileNumber}` : ''}
               </div>
@@ -281,7 +282,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
                   <label className="form-label" htmlFor="total">
                     کل رقم
                   </label>
-                  <input
+                  <div className="input-icon-wrap"><Wallet size={18} /><input
                     type="number"
                     aria-label="Total Amount"
                     id="total"
@@ -290,13 +291,13 @@ export default function EntryFormModal({ isRemaining }: Props) {
                     onChange={(e) => handleChange('total', e.target.value)}
                     placeholder="0"
                     min="0"
-                  />
+                  /></div>
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="advance">
                     ادائیگی
                   </label>
-                  <input
+                  <div className="input-icon-wrap"><CreditCard size={18} /><input
                     type="number"
                     aria-label="Advance Payment"
                     id="advance"
@@ -306,7 +307,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
                     placeholder="0"
                     min="0"
                     max={formData.total}
-                  />
+                  /></div>
                 </div>
               </div>
               :
@@ -315,20 +316,20 @@ export default function EntryFormModal({ isRemaining }: Props) {
                   <label className="form-label" htmlFor="remaining">
                     بقیہ رقم
                   </label>
-                  <input
+                  <div className="input-icon-wrap"><Banknote size={18} /><input
                     type="number"
                     aria-label="Remaining Amount"
                     id="remaining"
                     className="form-input"
                     value={editingEntry?.remaining ?? 0}
                     readOnly
-                  />
+                  /></div>
                 </div>
                 <div className="form-group">
                   <label className="form-label" htmlFor="remainingPlus">
                     ادائیگی
                   </label>
-                  <input
+                  <div className="input-icon-wrap"><Banknote size={18} /><input
                     type="number"
                     aria-label="Additional Payment"
                     id="remainingPlus"
@@ -338,7 +339,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
                     placeholder="0"
                     min="0"
                     max={editingEntry?.remaining}
-                  />
+                  /></div>
                 </div>
               </div>
           }
@@ -348,7 +349,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
               <label className="form-label" htmlFor="note">
                 نوٹ
               </label>
-              <input
+              <div className="input-icon-wrap"><StickyNote size={18} /><input
                 type="text"
                 aria-label="Additional Note"
                 id="note"
@@ -356,20 +357,22 @@ export default function EntryFormModal({ isRemaining }: Props) {
                 value={formData.note}
                 onChange={(e) => handleChange('note', e.target.value)}
                 placeholder="اضافی نوٹ"
-              />
+              /></div>
             </div>
           )}
 
+          <div className="modal-footer">
           <div className="form-group">
             <label className="form-label">ادائیگی کا طریقہ</label>
             <div style={{ display: 'flex', gap: '20px', marginTop: '6px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', color: '#00695C' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', color: '#0B5BF5' }}>
                 <input
                   type="radio"
                   name="paymentMethod"
                   value="cash"
                   checked={formData.paymentMethod === 'cash'}
                   onChange={(e) => handleChange('paymentMethod', e.target.value)}
+                  style={{ accentColor: '#0B5BF5' }}
                   aria-label="Cash Payment"
                 />
                 <span>نقد (Cash)</span>
@@ -381,6 +384,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
                   value="online"
                   checked={formData.paymentMethod === 'online'}
                   onChange={(e) => handleChange('paymentMethod', e.target.value)}
+                  style={{ accentColor: '#0B5BF5' }}
                   aria-label="Online Payment"
                 />
                 <span>آن لائن (Online)</span>
@@ -390,11 +394,14 @@ export default function EntryFormModal({ isRemaining }: Props) {
 
           <div className="form-actions">
             <button type="button" className="btn btn-secondary" onClick={handleClose} aria-label="Cancel">
-              <span className="urdu-btn-text">منسوخ</span>
+              <RotateCcw size={16} />
+<span className="urdu-btn-text">منسوخ</span>
             </button>
             <button disabled={isDisabled} type="submit" className={`btn ${isDisabled ? 'btn-disabled' : 'btn-primary'}`} aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
+              <Save size={16} />
               <span className="urdu-btn-text">{editingEntry ? 'محفوظ کریں' : 'شامل کریں'}</span>
             </button>
+          </div>
           </div>
         </form>
       </div>

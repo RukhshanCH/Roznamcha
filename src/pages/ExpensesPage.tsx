@@ -1,7 +1,7 @@
 import { useAtom, useAtomValue } from "jotai";
 import { expensesAtom, editingEntryAtomEx, isModalOpenAtomEx, selectedDateAtom, searchAtom, showAllAtom, alertAtom, alertMessageAtom, alertTypeAtom } from "@/store/atoms";
 import { Link } from '@/router';
-import { CalendarDays, FileDown, Plus, Printer, Share2, Files } from "lucide-react";
+import { CalendarDays, FileDown, Plus, Printer, Share2, Files, Trash2 } from "lucide-react";
 import TransactionTableEx from "@/components/ui/TransactionTableEx";
 import EntryFormModalEx from "@/components/ui/EntryFormModalEx";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -229,6 +229,9 @@ export default function ExpensesPage() {
         handleSubmit={() => handleDelete()}
         type="button"
         aria-label="Delete Entry"
+        badge={<Trash2 />}
+        submitClassName="danger-btn"
+        submitIcon={<Trash2 size={16} />}
       />
 
       <h1 style={{ fontFamily: 'var(--font-primary)', fontSize: '2rem', marginBottom: '16px' }}>

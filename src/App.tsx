@@ -5,6 +5,7 @@ import LocalDataGate from '@/components/auth/LocalDataGate'
 import AlertItem from './components/ui/AlertItem'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { checkMonthlyBackup, recordMonthlyBackup } from '@/db/backup';
+import { Download, X } from 'lucide-react';
 import { emptyTrash, emptyTrashCs, emptyTrashEx, emptyTrashPy } from '@/db/trash';
 import { getAllEntries, initDB, updateEntry } from '@/db/roznamcha';
 import { getEntriesByDateEx } from '@/db/expenses';
@@ -276,6 +277,10 @@ function AuthenticatedApp() {
             aria-label="Monthly backup reminder"
             onClick={(e) => e.stopPropagation()}
           >
+            <button type="button" className="modal-close-x" onClick={() => answerBackupPrompt(false)} aria-label="Close">
+              <X size={18} />
+            </button>
+            <div className="confirm-badge blue"><Download /></div>
             <h4>Monthly Backup</h4>
             <p>Would you like to download a monthly backup of your Roznamcha data now? (Recommended)</p>
             <div className="modal-actions">
@@ -283,7 +288,7 @@ function AuthenticatedApp() {
                 Not now
               </button>
               <button type="button" className="btn export-btn" autoFocus onClick={() => answerBackupPrompt(true)}>
-                Download
+                <Download size={16} /> Download
               </button>
             </div>
           </div>

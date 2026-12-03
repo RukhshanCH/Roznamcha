@@ -1150,10 +1150,19 @@ export async function exportWeeklyData(source: 'supabase' | 'indexeddb-cache' = 
   const entries = (await getOwnedRecordsIncludingDeleted<JournalEntry>(STORE_NAME))
     .filter((entry) => dateSet.has(entry.date));
 
+  /* Expenses carry their own date too; filter them to the same
+     7 days (item 31). Before this, the weekly file silently
+     included every expense the account owns, so a month of
+     imported expenses rode along in a "weekly" backup.
+     Customers and payments have no business date and still go
+     in full, as before. */
+  const expenses = (await getOwnedRecordsIncludingDeleted<ExpensesEntry>(EXPENSES_STORE_NAME))
+    .filter((expense) => dateSet.has(expense.date));
+
   downloadBackup(
     entries,
     await getOwnedRecordsIncludingDeleted<CustomerEntry>(CUSTOMER_STORE_NAME),
-    await getOwnedRecordsIncludingDeleted<ExpensesEntry>(EXPENSES_STORE_NAME),
+    expenses,
     await getOwnedRecordsIncludingDeleted<PaymentsEntry>(PAYMENTS_STORE_NAME),
     `roznamcha-weekly-backup-${new Date().toISOString().split("T")[0]}.json`,
     undefined,

@@ -5,7 +5,7 @@ import { usePaginatedList } from "@/lib/pagination";
 import Pagination from "@/components/ui/TablePagination";
 import { getTrashEntries, restoreEntry, permanentlyDeleteEntry, getTrashEntriesCs, getTrashEntriesPy, getTrashEntriesEx, restoreEntryEx, restoreEntryPy, restoreEntryCs, permanentlyDeleteEntryEx, permanentlyDeleteEntryCs, permanentlyDeleteEntryPy } from '@/db/trash';
 import type { CustomerEntry, ExpensesEntry, JournalEntry, PaymentsEntry, TrashItem } from "@/types";
-import { RotateCcw, Undo2, ClipboardList } from "lucide-react";
+import { RotateCcw, Undo2, ClipboardList, Trash2 } from "lucide-react";
 import Modal from './Modal';
 
 export default function TransactionTableTr() {
@@ -200,6 +200,10 @@ export default function TransactionTableTr() {
                 handleSubmit={() => handleState === "restore" ? handleRestore(editingEntry!) : handlePermanentDelete(editingEntry!)}
                 type="button"
                 aria-label="Delete Entry"
+                badge={handleState === "restore" ? <RotateCcw /> : <Trash2 />}
+                badgeTone={handleState === "restore" ? "blue" : "red"}
+                submitClassName={handleState === "restore" ? "export-btn" : "danger-btn"}
+                submitIcon={handleState === "restore" ? <RotateCcw size={16} /> : <Trash2 size={16} />}
             />
 
             <Pagination
@@ -214,7 +218,7 @@ export default function TransactionTableTr() {
             <table className="data-table">
                 <thead>
                     <tr>
-                        <th colSpan={10} style={{ margin: 0, fontSize: "20px" }}><span className="table-title">ری سائیکل بن</span></th>
+                        <th colSpan={10} style={{ margin: 0, fontSize: "20px" }}><span className="table-title"><span className="table-title-text">ری سائیکل بن</span></span></th>
                     </tr>
                     <tr>
                         <th>نمبر شمار</th>

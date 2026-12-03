@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai';
-import { X } from 'lucide-react';
+import { X, User, Phone, Save, RotateCcw } from 'lucide-react';
 import { isModalOpenAtomCs, editingEntryAtomCs, customerAtom, selectedDateAtom, alertMessageAtom, alertTypeAtom, alertAtom } from '@/store/atoms';
 import { updateEntryCs, addEntryCs, getCustomers } from '@/db/customers';
 
@@ -136,7 +136,7 @@ export default function EntryFormModalCs() {
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">
                         <label htmlFor="nameCs" className="form-label">نام</label>
-                        <input
+                        <div className="input-icon-wrap"><User size={18} /><input
                             type="text"
                             aria-label="Customer Name"
                             id="nameCs"
@@ -146,12 +146,12 @@ export default function EntryFormModalCs() {
                             placeholder="گاہک کا نام"
                             autoFocus
                             required
-                        />
+                        /></div>
                     </div>
 
                     <div className="form-group">
                         <label htmlFor="mobileNumberCs" className="form-label">موبائل نمبر</label>
-                        <input
+                        <div className="input-icon-wrap"><Phone size={18} /><input
                             type="tel"
                             aria-label="Customer Mobile Number"
                             pattern="[0-9]{4}-[0-9]{7}"
@@ -160,14 +160,16 @@ export default function EntryFormModalCs() {
                             value={formData.mobileNumber}
                             onChange={(e) => handleChange('mobileNumber', e.target.value)}
                             placeholder="0300-1234567"
-                        />
+                        /></div>
                     </div>
 
                     <div className="form-actions">
                         <button type="button" className="btn btn-secondary" onClick={handleClose} aria-label="Cancel">
-                            <span className="urdu-btn-text">منسوخ</span>
+                            <RotateCcw size={16} />
+<span className="urdu-btn-text">منسوخ</span>
                         </button>
                         <button type="submit" className="btn btn-primary" aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
+                            <Save size={16} />
                             <span className="urdu-btn-text">{editingEntry ? 'محفوظ کریں' : 'شامل کریں'}</span>
                         </button>
                     </div>

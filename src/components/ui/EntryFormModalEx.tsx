@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAtom } from 'jotai';
-import { X } from 'lucide-react';
+import { X, User, StickyNote, Wallet, Save, RotateCcw } from 'lucide-react';
 import { isModalOpenAtomEx, editingEntryAtomEx, expensesAtom, selectedDateAtom, alertAtom, alertMessageAtom, alertTypeAtom } from '@/store/atoms';
 import { updateEntryEx, addEntryEx, getEntriesByDateEx } from '@/db/expenses';
 import { parseAmountInput } from '@/lib/forgivingInput';
@@ -143,7 +143,7 @@ export default function EntryFormModalEx() {
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">
                         <label htmlFor="nameEx" className="form-label">نام</label>
-                        <input
+                        <div className="input-icon-wrap"><User size={18} /><input
                             type="text"
                             className="form-input"
                             aria-label="Customer Name"
@@ -153,12 +153,12 @@ export default function EntryFormModalEx() {
                             placeholder="گاہک کا نام"
                             autoFocus
                             required
-                        />
+                        /></div>
                     </div>
 
                     <div className="form-group">
                         <label htmlFor="descriptionEx" className="form-label">تفصیل</label>
-                        <input
+                        <div className="input-icon-wrap"><StickyNote size={18} /><input
                             type="text"
                             className="form-input"
                             aria-label="Description"
@@ -166,12 +166,12 @@ export default function EntryFormModalEx() {
                             value={formData.description}
                             onChange={(e) => handleChange('description', e.target.value)}
                             placeholder="تفصیل درج کریں"
-                        />
+                        /></div>
                     </div>
 
                     <div className="form-group">
                         <label htmlFor="amountEx" className="form-label">رقم</label>
-                        <input
+                        <div className="input-icon-wrap"><Wallet size={18} /><input
                             type="number"
                             className="form-input"
                             aria-label="Amount"
@@ -180,14 +180,16 @@ export default function EntryFormModalEx() {
                             onChange={(e) => handleChange('amount', e.target.value)}
                             placeholder="رقم درج کریں"
                             required
-                        />
+                        /></div>
                     </div>
 
                     <div className="form-actions">
                         <button type="button" className="btn btn-secondary" onClick={handleClose} aria-label="Cancel">
-                            <span className="urdu-btn-text">منسوخ</span>
+                            <RotateCcw size={16} />
+<span className="urdu-btn-text">منسوخ</span>
                         </button>
                         <button type="submit" className="btn btn-primary" aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
+                            <Save size={16} />
                             <span className="urdu-btn-text">{editingEntry ? 'محفوظ کریں' : 'شامل کریں'}</span>
                         </button>
                     </div>

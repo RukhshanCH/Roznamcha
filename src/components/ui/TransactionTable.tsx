@@ -114,7 +114,7 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
         <table className="data-table">
           <thead>
             <tr>
-              <th colSpan={10} style={{ margin: 0, fontSize: "20px" }}><span className="table-title">{pageName}</span></th>
+              <th colSpan={10} style={{ margin: 0, fontSize: "20px" }}><span className="table-title"><span className="table-title-text">{pageName}</span></span></th>
             </tr>
             <tr>
               <th>نمبر شمار</th>
