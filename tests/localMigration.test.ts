@@ -494,7 +494,7 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 }
 
 async function clearLocalDatabase(db: IDBDatabase): Promise<void> {
-  const stores = ['entries', 'customers', 'expenses', 'payments', 'settings', 'syncOutbox'];
+  const stores = ['entries', 'customers', 'expenses', 'settings', 'syncOutbox'];
   const transaction = db.transaction(stores, 'readwrite');
   const complete = transactionDone(transaction);
   for (const store of stores) transaction.objectStore(store).clear();
@@ -1003,7 +1003,7 @@ describe('legacy IndexedDB migration', () => {
     await seedComplete;
 
     mock.setBeforeRecordMigration(async () => {
-      const request = indexedDB.open('RoznamchaDB', 6);
+      const request = indexedDB.open('RoznamchaDB');
       const otherTabDb = await new Promise<IDBDatabase>((resolve, reject) => {
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
@@ -1092,7 +1092,7 @@ describe('legacy IndexedDB migration', () => {
 
     const { initDB } = await import('@/db/indexedDB');
     const db = await initDB();
-    const transaction = db.transaction(['entries', 'customers', 'expenses', 'payments', 'settings'], 'readwrite');
+    const transaction = db.transaction(['entries', 'customers', 'expenses', 'settings'], 'readwrite');
     const complete = transactionDone(transaction);
     transaction.objectStore('entries').add({
       serialNo: 1,
@@ -1136,14 +1136,6 @@ describe('legacy IndexedDB migration', () => {
       name: 'Expense',
       description: 'Office',
       amount: 25,
-      date: '2024-01-02',
-      createdAt: Date.UTC(2024, 0, 2),
-    });
-    transaction.objectStore('payments').add({
-      serialNo: 1,
-      name: 'Payment',
-      description: 'Cash',
-      amount: 40,
       date: '2024-01-02',
       createdAt: Date.UTC(2024, 0, 2),
     });
@@ -1271,7 +1263,6 @@ describe('legacy IndexedDB migration', () => {
     expect(mock.tables.get('journal_entries')).toHaveLength(2);
     expect(mock.tables.get('customers')).toHaveLength(1);
     expect(mock.tables.get('expenses')).toHaveLength(1);
-    expect(mock.tables.get('payments')).toHaveLength(1);
     expect(mock.tables.get('user_settings')).toHaveLength(7);
     expect(mock.tables.get('user_settings')?.find((row) =>
       row.key === 'companyName'

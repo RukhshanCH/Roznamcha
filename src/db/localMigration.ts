@@ -20,7 +20,7 @@ const NUMERIC_COLUMNS = new Set([
   'amount',
 ]);
 
-export type MigrationStoreName = 'entries' | 'customers' | 'expenses' | 'payments';
+export type MigrationStoreName = 'entries' | 'customers' | 'expenses';
 type StoreName = MigrationStoreName;
 type RawRecord = Record<string, unknown> & { id?: number };
 type RawSetting = Record<string, unknown> & { key: string };
@@ -132,7 +132,6 @@ function parseVerifiedRecordRefs(value: Json): Record<StoreName, RemoteRowRef[]>
     entries: [],
     customers: [],
     expenses: [],
-    payments: [],
   };
   for (const item of value) {
     if (item === null || Array.isArray(item) || typeof item !== 'object') {
@@ -143,7 +142,7 @@ function parseVerifiedRecordRefs(value: Json): Record<StoreName, RemoteRowRef[]>
     const id = row.id;
     const localId = row.local_id;
     const syncVersion = row.sync_version;
-    if ((store !== 'entries' && store !== 'customers' && store !== 'expenses' && store !== 'payments')
+    if ((store !== 'entries' && store !== 'customers' && store !== 'expenses')
       || typeof id !== 'string'
       || typeof localId !== 'number' || !Number.isSafeInteger(localId)
       || typeof syncVersion !== 'number' || !Number.isSafeInteger(syncVersion)) {
@@ -250,23 +249,22 @@ async function readMigrationSnapshot(
   db: IDBDatabase,
   browserSettings: BrowserSettingsSnapshot,
 ): Promise<LocalMigrationSnapshot> {
-  const storeNames: StoreName[] = ['entries', 'customers', 'expenses', 'payments'];
+  const storeNames: StoreName[] = ['entries', 'customers', 'expenses'];
   const transaction = db.transaction(
     [...storeNames, 'settings', SYNC_OUTBOX_STORE_NAME],
     'readonly',
   );
   const complete = transactionResult(transaction);
-  const [entries, customers, expenses, payments, settings, outbox] = await Promise.all([
+  const [entries, customers, expenses, settings, outbox] = await Promise.all([
     getAll<RawRecord>(transaction.objectStore('entries')),
     getAll<RawRecord>(transaction.objectStore('customers')),
     getAll<RawRecord>(transaction.objectStore('expenses')),
-    getAll<RawRecord>(transaction.objectStore('payments')),
     getAll<RawSetting>(transaction.objectStore('settings')),
     getAll<SyncOutboxRecord>(transaction.objectStore(SYNC_OUTBOX_STORE_NAME)),
   ]);
   await complete;
   return {
-    stores: { entries, customers, expenses, payments },
+    stores: { entries, customers, expenses },
     settings,
     outbox,
     browserSettings,
@@ -441,11 +439,11 @@ async function compensateBrowserMismatch(
   stores: Record<StoreName, RawRecord[]>,
 ): Promise<void> {
   const transaction = db.transaction(
-    ['entries', 'customers', 'expenses', 'payments', 'settings', SYNC_OUTBOX_STORE_NAME],
+    ['entries', 'customers', 'expenses', 'settings', SYNC_OUTBOX_STORE_NAME],
     'readwrite',
   );
   const complete = transactionResult(transaction);
-  for (const store of ['entries', 'customers', 'expenses', 'payments'] as StoreName[]) {
+  for (const store of ['entries', 'customers', 'expenses'] as StoreName[]) {
     const objectStore = transaction.objectStore(store);
     for (const record of stores[store]) {
       const localId = validId(record, store);
@@ -583,7 +581,7 @@ function describeDateValue(value: unknown): string {
 
 function assertMigrationDates(stores: Record<StoreName, RawRecord[]>): void {
   const issues: MigrationDateIssue[] = [];
-  for (const store of ['entries', 'customers', 'expenses', 'payments'] as const) {
+  for (const store of ['entries', 'customers', 'expenses'] as const) {
     for (const record of stores[store]) {
       if (normalizeDateOnly(record.date) === null) {
         issues.push({
@@ -744,7 +742,7 @@ function mapCustomer(record: RawRecord, userId: string, installationId: string) 
   };
 }
 
-function mapAmount(record: RawRecord, store: 'expenses' | 'payments', userId: string, installationId: string) {
+function mapAmount(record: RawRecord, store: 'expenses', userId: string, installationId: string) {
   return {
     ...commonFields(record, store, userId, installationId),
     name: text(record.name, 'name'),
@@ -875,18 +873,6 @@ async function verifyStore(
       result.push(...data);
       if (data.length < pageSize) break;
     }
-  } else {
-    for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await supabase.from('payments')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('installation_id', installationId)
-        .order('local_id')
-        .range(offset, offset + pageSize - 1);
-      if (error) throw error;
-      result.push(...data);
-      if (data.length < pageSize) break;
-    }
   }
   if (result.length !== expectedRows.length) {
     throw new Error(`${table} verification failed: expected ${expectedRows.length}, found ${result.length}.`);
@@ -938,11 +924,6 @@ async function getExistingInstallationRows(
         break;
       case 'expenses':
         result = await supabase.from('expenses').select('*')
-          .eq('user_id', userId).eq('installation_id', installationId)
-          .order('id').range(offset, offset + 499);
-        break;
-      case 'payments':
-        result = await supabase.from('payments').select('*')
           .eq('user_id', userId).eq('installation_id', installationId)
           .order('id').range(offset, offset + 499);
         break;
@@ -1002,21 +983,20 @@ async function saveStableIds(
   snapshot: LocalMigrationSnapshot,
 ): Promise<Record<StoreName, RawRecord[]>> {
   assertBrowserSnapshot(snapshot.browserSettings);
-  const storeNames = ['entries', 'customers', 'expenses', 'payments'] as const;
+  const storeNames = ['entries', 'customers', 'expenses'] as const;
   const transaction = db.transaction(
     [...storeNames, 'settings', SYNC_OUTBOX_STORE_NAME],
     'readwrite',
   );
   const complete = transactionResult(transaction);
-  const [entries, customers, expenses, payments, settings, outbox] = await Promise.all([
+  const [entries, customers, expenses, settings, outbox] = await Promise.all([
     getAll<RawRecord>(transaction.objectStore('entries')),
     getAll<RawRecord>(transaction.objectStore('customers')),
     getAll<RawRecord>(transaction.objectStore('expenses')),
-    getAll<RawRecord>(transaction.objectStore('payments')),
     getAll<RawSetting>(transaction.objectStore('settings')),
     getAll<SyncOutboxRecord>(transaction.objectStore(SYNC_OUTBOX_STORE_NAME)),
   ]);
-  const currentStores = { entries, customers, expenses, payments };
+  const currentStores = { entries, customers, expenses };
   if (!sameStores(snapshot.stores, currentStores)
     || !sameUserSettings(snapshot.settings, settings)
     || !sameRows(snapshot.outbox, outbox, (record) => record.key)) {
@@ -1028,7 +1008,6 @@ async function saveStableIds(
     entries: [],
     customers: [],
     expenses: [],
-    payments: [],
   };
   for (const store of storeNames) {
     const records = currentStores[store];
@@ -1068,21 +1047,20 @@ async function finalizeLocalMigration(
   beforeBrowserPostCommitCheck?: () => void | Promise<void>,
 ): Promise<void> {
   assertBrowserSnapshot(snapshot.browserSettings);
-  const storeNames: StoreName[] = ['entries', 'customers', 'expenses', 'payments'];
+  const storeNames: StoreName[] = ['entries', 'customers', 'expenses'];
   const transaction = db.transaction(
     [...storeNames, 'settings', SYNC_OUTBOX_STORE_NAME],
     'readwrite',
   );
   const complete = transactionResult(transaction);
-  const [entries, customers, expenses, payments, currentSettings, currentOutbox] = await Promise.all([
+  const [entries, customers, expenses, currentSettings, currentOutbox] = await Promise.all([
     getAll<RawRecord>(transaction.objectStore('entries')),
     getAll<RawRecord>(transaction.objectStore('customers')),
     getAll<RawRecord>(transaction.objectStore('expenses')),
-    getAll<RawRecord>(transaction.objectStore('payments')),
     getAll<RawSetting>(transaction.objectStore('settings')),
     getAll<SyncOutboxRecord>(transaction.objectStore(SYNC_OUTBOX_STORE_NAME)),
   ]);
-  const currentStores = { entries, customers, expenses, payments };
+  const currentStores = { entries, customers, expenses };
   if (!sameStores(stores, currentStores)
     || !sameUserSettings(snapshot.settings, currentSettings)
     || !sameRows(snapshot.outbox, currentOutbox, (record) => record.key)) {
@@ -1165,11 +1143,10 @@ export async function getLocalMigrationState(userId: string): Promise<LocalMigra
 
 export async function getMigrationPreview(userId: string): Promise<MigrationPreview> {
   const db = await initDB();
-  const [entries, customers, expenses, payments, settings, pendingUser, ownerUserId, state] = await Promise.all([
+  const [entries, customers, expenses, settings, pendingUser, ownerUserId, state] = await Promise.all([
     readAll<RawRecord>(db, 'entries'),
     readAll<RawRecord>(db, 'customers'),
     readAll<RawRecord>(db, 'expenses'),
-    readAll<RawRecord>(db, 'payments'),
     readAll<RawSetting>(db, 'settings'),
     readSetting<string>(db, PENDING_USER_KEY),
     readSetting<string>(db, OWNER_KEY),
@@ -1179,14 +1156,12 @@ export async function getMigrationPreview(userId: string): Promise<MigrationPrev
     entries: entries.filter(isUnowned).length,
     customers: customers.filter(isUnowned).length,
     expenses: expenses.filter(isUnowned).length,
-    payments: payments.filter(isUnowned).length,
     settings: settings.filter((record) => !isSystemSetting(record) && isUnowned(record)).length,
   };
   const deletedCounts = {
     entries: entries.filter((record) => isUnowned(record) && record.isDeleted === true).length,
     customers: customers.filter((record) => isUnowned(record) && record.isDeleted === true).length,
     expenses: expenses.filter((record) => isUnowned(record) && record.isDeleted === true).length,
-    payments: payments.filter((record) => isUnowned(record) && record.isDeleted === true).length,
   };
   const browserSettings = getLegacyBrowserSettings(
     ownerUserId,
@@ -1283,25 +1258,22 @@ export async function migrateLegacyData(
     const snapshot: LocalMigrationSnapshot = { ...initialSnapshot, stores };
 
     await updateMigrationRun(installationId, 'running', counts);
-    const { entries, customers, expenses, payments } = stores;
+    const { entries, customers, expenses } = stores;
     const journalRows = entries.map((record) => mapJournalEntry(record, userId, installationId));
     const customerRows = customers.map((record) => mapCustomer(record, userId, installationId));
     const expenseRows = expenses.map((record) => mapAmount(record, 'expenses', userId, installationId));
-    const paymentRows = payments.map((record) => mapAmount(record, 'payments', userId, installationId));
     const normalizedDates: NormalizedMigrationDates = {
       entries: getNormalizedDates(journalRows),
       customers: getNormalizedDates(customerRows),
       expenses: getNormalizedDates(expenseRows),
-      payments: getNormalizedDates(paymentRows),
     };
     const uploadedVersions: Record<StoreName, Map<number, number>> = {
       entries: new Map(),
       customers: new Map(),
       expenses: new Map(),
-      payments: new Map(),
     };
 
-    for (const store of ['entries', 'customers', 'expenses', 'payments'] as const) {
+    for (const store of ['entries', 'customers', 'expenses'] as const) {
       const existingVersions = await assertMigrationRowsCompatible(
         store,
         userId,
@@ -1310,7 +1282,6 @@ export async function migrateLegacyData(
           entries: journalRows,
           customers: customerRows,
           expenses: expenseRows,
-          payments: paymentRows,
         }[store],
       );
       for (const [localId, version] of existingVersions) {
@@ -1323,7 +1294,6 @@ export async function migrateLegacyData(
     const pendingEntries = pendingRows('entries', journalRows);
     const pendingCustomers = pendingRows('customers', customerRows);
     const pendingExpenses = pendingRows('expenses', expenseRows);
-    const pendingPayments = pendingRows('payments', paymentRows);
 
     await pushBatches(pendingEntries.length, 'entries', pendingEntries, (batch) =>
       uploadMigratedRecords('entries', batch, uploadedVersions), onProgress);
@@ -1331,8 +1301,6 @@ export async function migrateLegacyData(
       uploadMigratedRecords('customers', batch, uploadedVersions), onProgress);
     await pushBatches(pendingExpenses.length, 'expenses', pendingExpenses, (batch) =>
       uploadMigratedRecords('expenses', batch, uploadedVersions), onProgress);
-    await pushBatches(pendingPayments.length, 'payments', pendingPayments, (batch) =>
-      uploadMigratedRecords('payments', batch, uploadedVersions), onProgress);
 
     const migratedSettings = new Map<string, MigratedSetting>();
     await pushBatches(settings.length, 'settings', settings, async (batch) => {
@@ -1406,13 +1374,11 @@ export async function migrateLegacyData(
       entries: await verifyStore('entries', userId, installationId, journalRows),
       customers: await verifyStore('customers', userId, installationId, customerRows),
       expenses: await verifyStore('expenses', userId, installationId, expenseRows),
-      payments: await verifyStore('payments', userId, installationId, paymentRows),
     };
     const recordsForAtomicVerification = {
       entries: recordsWithVersions(journalRows, referencesByStore.entries, uploadedVersions.entries),
       customers: recordsWithVersions(customerRows, referencesByStore.customers, uploadedVersions.customers),
       expenses: recordsWithVersions(expenseRows, referencesByStore.expenses, uploadedVersions.expenses),
-      payments: recordsWithVersions(paymentRows, referencesByStore.payments, uploadedVersions.payments),
     };
     if (settings.length > 0) {
       const { data: remoteSettings, error } = await getSupabaseClient().from('user_settings')

@@ -73,7 +73,6 @@ export type Database = {
       journal_entries: Table<JournalRow, NewRecord<JournalRow>>;
       customers: Table<CustomerRow, NewRecord<CustomerRow>>;
       expenses: Table<AmountRow, NewRecord<AmountRow>>;
-      payments: Table<AmountRow, NewRecord<AmountRow>>;
       user_settings: Table<{
         user_id: string;
         key: string;

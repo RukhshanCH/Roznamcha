@@ -2,7 +2,6 @@ import type {
   CustomerEntry,
   JournalEntry,
   ExpensesEntry,
-  PaymentsEntry,
   LocalDataStore,
 } from '@/types';
 import {
@@ -19,7 +18,7 @@ import {
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 
 const DB_NAME = 'RoznamchaDB';
-const DB_VERSION = 6;
+const DB_VERSION = 7;
 const STORE_NAME = 'entries';
 const CUSTOMER_STORE_NAME = 'customers';
 const EXPENSES_STORE_NAME = 'expenses';
@@ -90,13 +89,10 @@ export async function initDB(): Promise<IDBDatabase> {
         expensesStore.createIndex('date', 'date', { unique: false });
         expensesStore.createIndex('serialNo', 'serialNo', { unique: false });
       }
-      if (!database.objectStoreNames.contains(PAYMENTS_STORE_NAME)) {
-        const paymentsStore = database.createObjectStore(PAYMENTS_STORE_NAME, {
-          keyPath: 'id',
-          autoIncrement: true,
-        });
-        paymentsStore.createIndex('date', 'date', { unique: false });
-        paymentsStore.createIndex('serialNo', 'serialNo', { unique: false });
+      /* v7 (item 35): the payments store is gone with the
+         feature; databases created earlier lose it on upgrade. */
+      if (database.objectStoreNames.contains(PAYMENTS_STORE_NAME)) {
+        database.deleteObjectStore(PAYMENTS_STORE_NAME);
       }
       if (!database.objectStoreNames.contains("settings")) {
         database.createObjectStore("settings", {
@@ -114,7 +110,6 @@ export async function initDB(): Promise<IDBDatabase> {
         STORE_NAME,
         CUSTOMER_STORE_NAME,
         EXPENSES_STORE_NAME,
-        PAYMENTS_STORE_NAME,
         SYNC_OUTBOX_STORE_NAME,
       ]) {
         const store = (event.target as IDBOpenDBRequest).transaction?.objectStore(storeName);
@@ -211,7 +206,7 @@ async function getOwnedRecordsIncludingDeleted<T extends { ownerUserId?: string 
 
 // CRUD operations for Journal Entries
 
-// Add Entries function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
+// Add Entries function created for Roznamcha, CustomerEntry, and ExpensesEntry
 export async function addEntry(entry: Omit<JournalEntry, 'id'>): Promise<number> {
   const database = await initDB();
   return new Promise((resolve, reject) => {
@@ -248,7 +243,7 @@ export async function addEntryEx(entry: Omit<ExpensesEntry, 'id'>): Promise<numb
 }
 
 
-// Update Entries function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
+// Update Entries function created for Roznamcha, CustomerEntry, and ExpensesEntry
 export async function updateEntry(entry: JournalEntry): Promise<void> {
   const database = await initDB();
   return new Promise((resolve, reject) => {
@@ -285,7 +280,7 @@ export async function updateEntryEx(entry: ExpensesEntry): Promise<void> {
 }
 
 
-// Delete Entries function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
+// Delete Entries function created for Roznamcha, CustomerEntry, and ExpensesEntry
 export async function deleteEntry(id: number): Promise<void> {
   const db = await initDB();
 
@@ -377,7 +372,7 @@ export async function deleteEntryEx(id: number): Promise<void> {
 }
 
 
-// Get all Entries function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
+// Get all Entries function created for Roznamcha, CustomerEntry, and ExpensesEntry
 export async function getAllEntries(): Promise<JournalEntry[]> {
   const db = await initDB();
 
@@ -560,7 +555,7 @@ export async function getEntriesByDateEx(date: string): Promise<ExpensesEntry[]>
 
 
 
-// Trash function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
+// Trash function created for Roznamcha, CustomerEntry, and ExpensesEntry
 export async function getTrashEntries(): Promise<JournalEntry[]> {
   const db = await initDB();
 
@@ -624,28 +619,7 @@ export async function getTrashEntriesEx(): Promise<ExpensesEntry[]> {
   });
 }
 
-export async function getTrashEntriesPy(): Promise<PaymentsEntry[]> {
-  const db = await initDB();
-
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(PAYMENTS_STORE_NAME, "readonly");
-    const store = transaction.objectStore(PAYMENTS_STORE_NAME);
-
-    const request = store.getAll();
-
-    request.onsuccess = () => {
-      const entries = request.result.filter(
-        entry => entry.isDeleted && isOwnedByActiveUser(entry)
-      );
-
-      resolve(entries);
-    };
-
-    request.onerror = () => reject(request.error);
-  });
-}
-
-// Restore function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
+// Restore function created for Roznamcha, CustomerEntry, and ExpensesEntry
 export async function restoreEntry(id: number): Promise<void> {
   const db = await initDB();
 
@@ -819,66 +793,7 @@ export async function restoreEntryEx(id: number): Promise<void> {
   });
 }
 
-export async function restoreEntryPy(id: number): Promise<void> {
-  const db = await initDB();
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction([PAYMENTS_STORE_NAME, SYNC_OUTBOX_STORE_NAME], "readwrite");
-    const store = tx.objectStore(PAYMENTS_STORE_NAME);
-
-    const getRequest = store.get(id);
-
-    getRequest.onerror = () => reject(getRequest.error);
-
-    getRequest.onsuccess = () => {
-      const deletedEntry = getRequest.result as PaymentsEntry | undefined;
-
-      if (!deletedEntry) {
-        reject(new Error("Entry not found"));
-        return;
-      }
-      if (!isOwnedByActiveUser(deletedEntry)) {
-        reject(new Error("Cannot restore an entry owned by a different account."));
-        return;
-      }
-
-      const allRequest = store.getAll();
-
-      allRequest.onerror = () => reject(allRequest.error);
-
-      allRequest.onsuccess = () => {
-        const activeEntries = (allRequest.result as PaymentsEntry[])
-          .filter(
-            e =>
-              e.date === deletedEntry.date &&
-              !e.isDeleted &&
-              isOwnedByActiveUser(e) &&
-              e.id !== deletedEntry.id
-          )
-          .sort((a, b) => a.serialNo - b.serialNo);
-
-        // Shift entries to make room
-        activeEntries.forEach(entry => {
-          if (entry.serialNo >= deletedEntry.serialNo) {
-            entry.serialNo++;
-            putLocalRecord(tx, PAYMENTS_STORE_NAME, entry);
-          }
-        });
-
-        // Restore the deleted entry
-        deletedEntry.isDeleted = false;
-        delete deletedEntry.deletedAt;
-
-        putLocalRecord(tx, PAYMENTS_STORE_NAME, deletedEntry);
-      };
-    };
-
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-// Permanent Delete function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
+// Permanent Delete function created for Roznamcha, CustomerEntry, and ExpensesEntry
 async function permanentlyDeleteLocalRecord(storeName: LocalDataStore, id: number): Promise<void> {
   const db = await initDB();
   const transaction = db.transaction(
@@ -908,11 +823,7 @@ export async function permanentlyDeleteEntryEx(id: number): Promise<void> {
   return permanentlyDeleteLocalRecord(EXPENSES_STORE_NAME, id);
 }
 
-export async function permanentlyDeleteEntryPy(id: number): Promise<void> {
-  return permanentlyDeleteLocalRecord(PAYMENTS_STORE_NAME, id);
-}
-
-// Empty Trash function created for Roznamcha, CustomerEntry, ExpensesEntry, and PaymentsEntry
+// Empty Trash function created for Roznamcha, CustomerEntry, and ExpensesEntry
 export async function emptyTrash(): Promise<void> {
   const trashItems = await getTrashEntries();
 
@@ -980,31 +891,6 @@ export async function emptyTrashEx(): Promise<void> {
         new Date(item.deletedAt).getTime() <= cutoff
       ) {
         deleteLocalRecord(transaction, EXPENSES_STORE_NAME, item);
-      }
-    });
-
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-  });
-}
-
-export async function emptyTrashPy(): Promise<void> {
-  const trashItems = await getTrashEntriesPy();
-
-  const db = await initDB();
-
-  // 15 days ago
-  const cutoff = Date.now() - 15 * 24 * 60 * 60 * 1000;
-
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction([PAYMENTS_STORE_NAME, SYNC_OUTBOX_STORE_NAME, SYNC_TOMBSTONES_STORE_NAME], "readwrite");
-    trashItems.forEach(item => {
-      if (
-        item.id !== undefined &&
-        item.deletedAt &&
-        new Date(item.deletedAt).getTime() <= cutoff
-      ) {
-        deleteLocalRecord(transaction, PAYMENTS_STORE_NAME, item);
       }
     });
 
@@ -1098,7 +984,6 @@ function downloadBackup(
   entries: JournalEntry[],
   customers: CustomerEntry[],
   expenses: ExpensesEntry[],
-  payments: PaymentsEntry[],
   filename: string,
   range?: { startDate: string; endDate: string },
   settings: Array<{ key: string; value: unknown }> = [],
@@ -1121,8 +1006,6 @@ function downloadBackup(
     customers: customers.map((customer) => withoutSyncMetadata(customer)),
 
     expenses: expenses.map((expense) => withoutSyncMetadata(expense)),
-
-    payments: payments.map((payment) => withoutSyncMetadata(payment)),
   };
 
   const blob = new Blob(
@@ -1154,8 +1037,8 @@ export async function exportWeeklyData(source: 'supabase' | 'indexeddb-cache' = 
      7 days (item 31). Before this, the weekly file silently
      included every expense the account owns, so a month of
      imported expenses rode along in a "weekly" backup.
-     Customers and payments have no business date and still go
-     in full, as before. */
+     Customers have no business date and still go in full,
+     as before. */
   const expenses = (await getOwnedRecordsIncludingDeleted<ExpensesEntry>(EXPENSES_STORE_NAME))
     .filter((expense) => dateSet.has(expense.date));
 
@@ -1163,7 +1046,6 @@ export async function exportWeeklyData(source: 'supabase' | 'indexeddb-cache' = 
     entries,
     await getOwnedRecordsIncludingDeleted<CustomerEntry>(CUSTOMER_STORE_NAME),
     expenses,
-    await getOwnedRecordsIncludingDeleted<PaymentsEntry>(PAYMENTS_STORE_NAME),
     `roznamcha-weekly-backup-${new Date().toISOString().split("T")[0]}.json`,
     undefined,
     await getOwnedSettingsForBackup(),
@@ -1187,15 +1069,10 @@ export async function exportMonthlyData(source: 'supabase' | 'indexeddb-cache' =
     expense => new Date(expense.createdAt) >= oneMonthAgo
   );
 
-  const payments = (await getOwnedRecordsIncludingDeleted<PaymentsEntry>(PAYMENTS_STORE_NAME)).filter(
-    payment => new Date(payment.createdAt) >= oneMonthAgo
-  );
-
   downloadBackup(
     entries,
     customers,
     expenses,
-    payments,
     `roznamcha-monthly-backup-${new Date().toISOString().split("T")[0]}.json`,
     undefined,
     await getOwnedSettingsForBackup(),
@@ -1208,7 +1085,6 @@ export async function exportAllData(source: 'supabase' | 'indexeddb-cache' = 'in
     await getOwnedRecordsIncludingDeleted<JournalEntry>(STORE_NAME),
     await getOwnedRecordsIncludingDeleted<CustomerEntry>(CUSTOMER_STORE_NAME),
     await getOwnedRecordsIncludingDeleted<ExpensesEntry>(EXPENSES_STORE_NAME),
-    await getOwnedRecordsIncludingDeleted<PaymentsEntry>(PAYMENTS_STORE_NAME),
     `roznamcha-full-backup-${new Date().toISOString().split("T")[0]}.json`,
     undefined,
     await getOwnedSettingsForBackup(),
@@ -1239,16 +1115,10 @@ export async function exportByDateRange(
     return d >= start && d <= end;
   });
 
-  const payments = (await getOwnedRecordsIncludingDeleted<PaymentsEntry>(PAYMENTS_STORE_NAME)).filter(payment => {
-    const d = new Date(payment.createdAt);
-    return d >= start && d <= end;
-  });
-
   downloadBackup(
     entries,
     customers,
     expenses,
-    payments,
     `roznamcha-${startDate}-to-${endDate}.json`,
     {
       startDate,
@@ -1289,7 +1159,6 @@ export async function importBackup(
   const entries: JournalEntry[] = data.entries ?? [];
   const customers: CustomerEntry[] = data.customers ?? [];
   const expenses: ExpensesEntry[] = data.expenses ?? [];
-  const payments: PaymentsEntry[] = data.payments ?? [];
   const settings: Array<{ key: string; value: unknown }> = Array.isArray(data.settings)
     ? data.settings
     : [];
@@ -1313,7 +1182,6 @@ export async function importBackup(
 
   const existingCustomers = await getOwnedRecordsIncludingDeleted<CustomerEntry>(CUSTOMER_STORE_NAME);
   const existingExpenses = await getOwnedRecordsIncludingDeleted<ExpensesEntry>(EXPENSES_STORE_NAME);
-  const existingPayments = await getOwnedRecordsIncludingDeleted<PaymentsEntry>(PAYMENTS_STORE_NAME);
 
   const db = await initDB();
 
@@ -1322,7 +1190,6 @@ export async function importBackup(
       STORE_NAME,
       CUSTOMER_STORE_NAME,
       EXPENSES_STORE_NAME,
-      PAYMENTS_STORE_NAME,
       SYNC_OUTBOX_STORE_NAME,
       'settings',
     ],
@@ -1401,23 +1268,9 @@ export async function importBackup(
     }
   }
 
-  // Import payments
-  for (const payment of payments) {
-    const rest = withoutSyncMetadata(payment);
-
-    const duplicate = existingPayments.some(
-      (p) =>
-        p.serialNo === payment.serialNo &&
-        p.createdAt === payment.createdAt
-    );
-
-    if (!duplicate) {
-      addLocalRecord(tx, PAYMENTS_STORE_NAME, rest);
-      imported++;
-    } else {
-      skipped++;
-    }
-  }
+  /* A payments array in an old backup file is ignored: the
+     feature and its store no longer exist (item 35). The rest
+     of the file imports as before. */
 
   for (const setting of settings) {
     putLocalSetting(tx, setting.key, setting.value);

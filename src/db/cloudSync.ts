@@ -21,8 +21,7 @@ type CloudDataStore = LocalDataStore;
 type CloudRow =
   | Database['public']['Tables']['journal_entries']['Row']
   | Database['public']['Tables']['customers']['Row']
-  | Database['public']['Tables']['expenses']['Row']
-  | Database['public']['Tables']['payments']['Row'];
+  | Database['public']['Tables']['expenses']['Row'];
 type LocalRecord = Record<string, unknown> & {
   id: number;
   ownerUserId: string;
@@ -39,7 +38,7 @@ export type SyncConflict = {
   settingKey?: string;
 };
 
-const DATA_STORES: CloudDataStore[] = ['entries', 'customers', 'expenses', 'payments'];
+const DATA_STORES: CloudDataStore[] = ['entries', 'customers', 'expenses'];
 const PAGE_SIZE = 500;
 
 function requestValue<T>(request: IDBRequest<T>): Promise<T> {
@@ -426,13 +425,6 @@ async function fetchCloudPage(
         result = await query.order('id').range(offset, offset + PAGE_SIZE - 1);
       }
       break;
-    case 'payments':
-      {
-        let query = supabase.from('payments').select('*').eq('user_id', userId);
-        if (date) query = query.eq('date', date);
-        result = await query.order('id').range(offset, offset + PAGE_SIZE - 1);
-      }
-      break;
   }
   if (result.error) throw result.error;
   return result.data;
@@ -654,12 +646,6 @@ async function fetchCloudRecord(
     }
     case 'expenses': {
       const { data, error } = await supabase.from('expenses').select('*')
-        .eq('user_id', userId).eq('id', cloudId).maybeSingle();
-      if (error) throw error;
-      return data;
-    }
-    case 'payments': {
-      const { data, error } = await supabase.from('payments').select('*')
         .eq('user_id', userId).eq('id', cloudId).maybeSingle();
       if (error) throw error;
       return data;

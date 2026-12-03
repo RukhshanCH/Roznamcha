@@ -3,7 +3,7 @@
 //
 // One delegated listener covers all date inputs, including the
 // .date-picker-btn wrappers (custom icon + input) used on the Roznamcha,
-// Expenses and Payments pages: clicking the wrapper's icon/label opens the
+// Expenses page: clicking the wrapper's icon/label opens the
 // input inside it, and clicking a <label for="…"> that points at a date
 // input opens that input.
 let installed = false;

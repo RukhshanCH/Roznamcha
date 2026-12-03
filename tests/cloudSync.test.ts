@@ -203,7 +203,6 @@ describe('offline-first cloud synchronization', () => {
       'entries',
       'customers',
       'expenses',
-      'payments',
       'settings',
       'syncOutbox',
       'syncTombstones',

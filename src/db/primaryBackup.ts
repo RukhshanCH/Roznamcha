@@ -43,7 +43,6 @@ async function prepareSnapshot(): Promise<'supabase' | 'indexeddb-cache'> {
     refreshCloudStore(userId, 'entries'),
     refreshCloudStore(userId, 'customers'),
     refreshCloudStore(userId, 'expenses'),
-    refreshCloudStore(userId, 'payments'),
     refreshCloudSettings(userId),
   ]);
   return 'supabase';
@@ -77,8 +76,7 @@ export async function importBackup(file: File) {
       refreshCloudStore(userId, 'entries'),
       refreshCloudStore(userId, 'customers'),
       refreshCloudStore(userId, 'expenses'),
-      refreshCloudStore(userId, 'payments'),
-    ]);
+      ]);
   }
   const result = await importBackupLocal(file);
   if (isCloudOnline()) {

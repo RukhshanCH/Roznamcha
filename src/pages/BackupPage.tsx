@@ -1,5 +1,5 @@
 import { exportAllData, exportByDateRange, exportMonthlyData, exportWeeklyData, importBackup } from '@/db/backup';
-import { X, Download, Upload, CloudUpload, Info, CalendarDays, Users, ReceiptText, Wallet } from 'lucide-react';
+import { X, Download, Upload, CloudUpload, Info, CalendarDays, Users, ReceiptText } from 'lucide-react';
 import { alertAtom, alertTypeAtom, alertMessageAtom } from "@/store/atoms";
 import { useAtom } from "jotai";
 import { useEffect, useState } from "react";
@@ -31,7 +31,6 @@ export default function BackupPage() {
     entries: number;
     customers: number;
     expenses: number;
-    payments: number;
   };
   type PendingAction =
     | { kind: "weekly" | "monthly" | "all" | "range" }
@@ -239,11 +238,10 @@ export default function BackupPage() {
                 entries: len(data.entries),
                 customers: len(data.customers),
                 expenses: len(data.expenses),
-                payments: len(data.payments),
               };
               counts = {
                 ...parsed,
-                total: parsed.entries + parsed.customers + parsed.expenses + parsed.payments,
+                total: parsed.entries + parsed.customers + parsed.expenses,
               };
             } catch {
               counts = null;
@@ -291,7 +289,6 @@ export default function BackupPage() {
                       { label: "روزنامچہ", value: pending.counts.entries, Icon: CalendarDays },
                       { label: "گاہک", value: pending.counts.customers, Icon: Users },
                       { label: "اخراجات", value: pending.counts.expenses, Icon: ReceiptText },
-                      { label: "ادائیگیاں", value: pending.counts.payments, Icon: Wallet },
                     ].filter((stat) => stat.value > 0);
                     return stats.length > 0 ? (
                       <div className="import-stats">

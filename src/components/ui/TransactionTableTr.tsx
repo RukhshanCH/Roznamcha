@@ -3,8 +3,8 @@ import { alertAtom, alertMessageAtom, alertTypeAtom, searchAtom, showModalAtom }
 import { useEffect, useMemo, useState } from "react";
 import { usePaginatedList } from "@/lib/pagination";
 import Pagination from "@/components/ui/TablePagination";
-import { getTrashEntries, restoreEntry, permanentlyDeleteEntry, getTrashEntriesCs, getTrashEntriesPy, getTrashEntriesEx, restoreEntryEx, restoreEntryPy, restoreEntryCs, permanentlyDeleteEntryEx, permanentlyDeleteEntryCs, permanentlyDeleteEntryPy } from '@/db/trash';
-import type { CustomerEntry, ExpensesEntry, JournalEntry, PaymentsEntry, TrashItem } from "@/types";
+import { getTrashEntries, restoreEntry, permanentlyDeleteEntry, getTrashEntriesCs, getTrashEntriesEx, restoreEntryEx, restoreEntryCs, permanentlyDeleteEntryEx, permanentlyDeleteEntryCs } from '@/db/trash';
+import type { CustomerEntry, ExpensesEntry, JournalEntry, TrashItem } from "@/types";
 import { RotateCcw, Undo2, ClipboardList, Trash2 } from "lucide-react";
 import Modal from './Modal';
 
@@ -15,32 +15,29 @@ export default function TransactionTableTr() {
     const [entries, setEntries] = useState<JournalEntry[]>([]);
     const [entriesCs, setEntriesCs] = useState<CustomerEntry[]>([]);
     const [entriesEx, setEntriesEx] = useState<ExpensesEntry[]>([]);
-    const [entriesPy, setEntriesPy] = useState<PaymentsEntry[]>([]);
     const [, setAlert] = useAtom(alertAtom);
     const [, setType] = useAtom(alertTypeAtom);
     const [, setMessage] = useAtom(alertMessageAtom);
 
     const loadTrash = async () => {
-        const [data, dataCs, dataEx, dataPy] = await Promise.all([
+        const [data, dataCs, dataEx] = await Promise.all([
             getTrashEntries(),
             getTrashEntriesCs(),
             getTrashEntriesEx(),
-            getTrashEntriesPy(),
         ]);
 
         setEntries(data);
         setEntriesCs(dataCs);
         setEntriesEx(dataEx);
-        setEntriesPy(dataPy);
     };
 
     useEffect(() => {
         void loadTrash();
         window.addEventListener('roznamcha:data-changed', loadTrash);
         return () => window.removeEventListener('roznamcha:data-changed', loadTrash);
-    }, [setEntries, setEntriesCs, setEntriesEx, setEntriesPy]);
+    }, [setEntries, setEntriesCs, setEntriesEx]);
 
-    // Memoized on the four source lists: the pagination hook resets
+    // Memoized on the three source lists: the pagination hook resets
     // to page 1 when its list changes identity, and this array is
     // rebuilt on every render otherwise.
     const allTrash: TrashItem[] = useMemo(() => [
@@ -82,19 +79,7 @@ export default function TransactionTableTr() {
             original: item,
         })),
 
-        ...entriesPy.map(item => ({
-            id: item.id!,
-            serialNo: item.serialNo,
-            store: "payments" as const,
-            type: "Payment" as const,
-            name: item.name,
-            description: item.description,
-            amount: item.amount,
-            date: item.date,
-            deletedAt: item.deletedAt,
-            original: item,
-        })),
-    ], [entries, entriesCs, entriesEx, entriesPy]);
+    ], [entries, entriesCs, entriesEx]);
 
     const pagination = usePaginatedList(allTrash);
 
@@ -119,9 +104,6 @@ export default function TransactionTableTr() {
                 await restoreEntryEx(item.id);
                 break;
 
-            case "payments":
-                await restoreEntryPy(item.id);
-                break;
         }
 
         setType("success");
@@ -151,9 +133,6 @@ export default function TransactionTableTr() {
                 await permanentlyDeleteEntryEx(item.id);
                 break;
 
-            case "payments":
-                await permanentlyDeleteEntryPy(item.id);
-                break;
         }
 
         setType("success");

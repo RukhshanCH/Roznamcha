@@ -2,7 +2,6 @@ import type {
   CustomerEntry,
   ExpensesEntry,
   JournalEntry,
-  PaymentsEntry,
 } from '@/types';
 import {
   addEntry as addEntryLocal,
@@ -14,7 +13,6 @@ import {
   emptyTrash as emptyTrashLocal,
   emptyTrashCs as emptyTrashCsLocal,
   emptyTrashEx as emptyTrashExLocal,
-  emptyTrashPy as emptyTrashPyLocal,
   generateInvoiceNumber as generateInvoiceNumberLocal,
   getAllEntries as getAllEntriesLocal,
   getCustomers as getCustomersLocal,
@@ -27,19 +25,16 @@ import {
   getTrashEntries as getTrashEntriesLocal,
   getTrashEntriesCs as getTrashEntriesCsLocal,
   getTrashEntriesEx as getTrashEntriesExLocal,
-  getTrashEntriesPy as getTrashEntriesPyLocal,
   initDB,
   permanentlyDeleteEntry as permanentlyDeleteEntryLocal,
   permanentlyDeleteEntryCs as permanentlyDeleteEntryCsLocal,
   permanentlyDeleteEntryEx as permanentlyDeleteEntryExLocal,
-  permanentlyDeleteEntryPy as permanentlyDeleteEntryPyLocal,
   renumberEntries as renumberEntriesLocal,
   renumberEntriesCs as renumberEntriesCsLocal,
   renumberEntriesEx as renumberEntriesExLocal,
   restoreEntry as restoreEntryLocal,
   restoreEntryCs as restoreEntryCsLocal,
   restoreEntryEx as restoreEntryExLocal,
-  restoreEntryPy as restoreEntryPyLocal,
   saveInvoiceCounter as saveInvoiceCounterLocal,
   setSetting as setSettingLocal,
   updateEntry as updateEntryLocal,
@@ -59,7 +54,7 @@ import {
 } from '@/db/syncContext';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 
-type CloudStore = 'entries' | 'customers' | 'expenses' | 'payments';
+type CloudStore = 'entries' | 'customers' | 'expenses';
 
 function isCloudOnline(): boolean {
   return Boolean(
@@ -179,10 +174,6 @@ export async function getTrashEntriesEx(): Promise<ExpensesEntry[]> {
   await refresh('expenses');
   return getTrashEntriesExLocal();
 }
-export async function getTrashEntriesPy(): Promise<PaymentsEntry[]> {
-  await refresh('payments');
-  return getTrashEntriesPyLocal();
-}
 export async function restoreEntry(id: number): Promise<void> {
   return writeTrash(() => restoreEntryLocal(id));
 }
@@ -192,9 +183,6 @@ export async function restoreEntryCs(id: number): Promise<void> {
 export async function restoreEntryEx(id: number): Promise<void> {
   return writeTrash(() => restoreEntryExLocal(id));
 }
-export async function restoreEntryPy(id: number): Promise<void> {
-  return writeTrash(() => restoreEntryPyLocal(id));
-}
 export async function permanentlyDeleteEntry(id: number): Promise<void> {
   return writeTrash(() => permanentlyDeleteEntryLocal(id));
 }
@@ -203,9 +191,6 @@ export async function permanentlyDeleteEntryCs(id: number): Promise<void> {
 }
 export async function permanentlyDeleteEntryEx(id: number): Promise<void> {
   return writeTrash(() => permanentlyDeleteEntryExLocal(id));
-}
-export async function permanentlyDeleteEntryPy(id: number): Promise<void> {
-  return writeTrash(() => permanentlyDeleteEntryPyLocal(id));
 }
 
 export async function emptyTrash(): Promise<void> {
@@ -219,10 +204,6 @@ export async function emptyTrashCs(): Promise<void> {
 export async function emptyTrashEx(): Promise<void> {
   await refresh('expenses');
   return writeTrash(emptyTrashExLocal);
-}
-export async function emptyTrashPy(): Promise<void> {
-  await refresh('payments');
-  return writeTrash(emptyTrashPyLocal);
 }
 export async function renumberEntries(date: string): Promise<void> {
   return writeTrash(() => renumberEntriesLocal(date));

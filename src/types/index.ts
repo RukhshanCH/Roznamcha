@@ -67,37 +67,18 @@ export interface ExpensesEntry {
   deletedAt?: string;
 }
 
-export interface PaymentsEntry {
-  id?: number;
-  ownerUserId?: string;
-  cloudId?: string;
-  cloudVersion?: number;
-  syncStatus?: 'pending' | 'synced' | 'conflict';
-  sourceInstallationId?: string;
-  sourceLocalId?: number;
-  serialNo: number;
-  name: string;
-  description: string;
-  amount: number;
-  date: string;
-  createdAt: number;
-
-  isDeleted?: boolean;
-  deletedAt?: string;
-}
-
 export interface TrashItem {
   id: number;
   serialNo: number;
-  store: "journal" | "customers" | "expenses" | "payments";
-  type: "Journal" | "Customer" | "Expense" | "Payment";
+  store: "journal" | "customers" | "expenses";
+  type: "Journal" | "Customer" | "Expense";
   name: string;
   mobileNumber?: string;
   description?: string;
   amount?: number;
   date: string;
   deletedAt?: string;
-  original: JournalEntry | CustomerEntry | ExpensesEntry | PaymentsEntry;
+  original: JournalEntry | CustomerEntry | ExpensesEntry;
 }
 
 export interface MenuItem {
@@ -113,7 +94,7 @@ export interface SummaryCardData {
   variant: 'blue' | 'green' | 'gold' | 'white';
 }
 
-export type LocalDataStore = 'entries' | 'customers' | 'expenses' | 'payments';
+export type LocalDataStore = 'entries' | 'customers' | 'expenses';
 
 export interface SyncOutboxRecord {
   key: string;

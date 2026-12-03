@@ -6,7 +6,7 @@ import AlertItem from './components/ui/AlertItem'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { checkMonthlyBackup, recordMonthlyBackup } from '@/db/backup';
 import { Download, X } from 'lucide-react';
-import { emptyTrash, emptyTrashCs, emptyTrashEx, emptyTrashPy } from '@/db/trash';
+import { emptyTrash, emptyTrashCs, emptyTrashEx } from '@/db/trash';
 import { getAllEntries, initDB, updateEntry } from '@/db/roznamcha';
 import { getEntriesByDateEx } from '@/db/expenses';
 import { getSetting, setSetting } from '@/db/core';
@@ -184,7 +184,7 @@ function AuthenticatedApp() {
       try {
         await initDB();
         // Run trash cleanup in parallel
-        await Promise.all([emptyTrash(), emptyTrashCs(), emptyTrashEx(), emptyTrashPy()]);
+        await Promise.all([emptyTrash(), emptyTrashCs(), emptyTrashEx()]);
         setDbReady(true);
 
         // One-time migration: add debtId to entries that don't have it
