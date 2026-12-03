@@ -141,7 +141,7 @@
 
 .address-box input:not([readonly]):focus {
     outline: none;
-    border-color: #3B82F6;
+    border-color: #0B5BF5;
     box-shadow: 0 0 0 3px #DBEAFE;
     background: #ffffff;
 }
@@ -208,7 +208,7 @@
 
 .invoice-container td input:not([readonly]):focus {
     outline: none;
-    border-color: #3B82F6;
+    border-color: #0B5BF5;
     box-shadow: 0 0 0 3px #DBEAFE;
     background: #ffffff;
 }
@@ -240,7 +240,7 @@
 }
 
 .invoice-container td select:focus {
-    border-color: #3B82F6;
+    border-color: #0B5BF5;
     outline: none;
     background-color: #fff;
     box-shadow: 0 0 0 3px #DBEAFE;
@@ -347,7 +347,7 @@
 
 .summary-row input:not([readonly]):focus {
     outline: none;
-    border-color: #3B82F6;
+    border-color: #0B5BF5;
     box-shadow: 0 0 0 3px #DBEAFE;
     background: #ffffff;
 }

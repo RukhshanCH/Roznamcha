@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from 'jotai';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, ClipboardList } from 'lucide-react';
 import { expensesAtom, editingEntryAtomEx, isModalOpenAtomEx, searchAtom, showModalAtom } from '@/store/atoms';
 import type { ExpensesEntry } from '@/types';
 import { forwardRef, useMemo } from "react";
@@ -71,7 +71,7 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
             <table className="data-table" ref={ref}>
                 <thead>
                     <tr>
-                        <th colSpan={6} style={{ margin: 0, fontSize: "20px" }}>{pageName}</th>
+                        <th colSpan={6} style={{ margin: 0, fontSize: "20px" }}><span className="table-title">{pageName}</span></th>
                     </tr>
                     <tr>
                         <th>نمبر شمار</th>
@@ -124,7 +124,7 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
                     {entries.length === 0 && (
                         <tr>
                             <td colSpan={11} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
-                                کوئی اندراج نہیں۔ نیا اندراج شامل کرنے کے لیے "نیا اندراج" بٹن دبائیں۔
+                                <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={22} /></span><span>کوئی اندراج نہیں۔ نیا اندراج شامل کرنے کے لیے "نیا اندراج" بٹن دبائیں۔</span></div>
                             </td>
                         </tr>
                     )}
@@ -132,7 +132,7 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
                     {entries.length > 0 && transactions.length === 0 && (
                         <tr>
                             <td colSpan={11} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
-                                کوئی اندراج نہی۔
+                                <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={22} /></span><span>کوئی اندراج نہی۔</span></div>
                             </td>
                         </tr>
                     )}

@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from 'jotai';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, ClipboardList } from 'lucide-react';
 import { entriesAtom, editingEntryAtom, isModalOpenAtom, remainingPlusAtom, searchAtom, showAllAtom, showModalAtom } from '@/store/atoms';
 import type { JournalEntry } from '@/types';
 import { useMemo } from 'react';
@@ -114,7 +114,7 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
         <table className="data-table">
           <thead>
             <tr>
-              <th colSpan={10} style={{ margin: 0, fontSize: "20px" }}>{pageName}</th>
+              <th colSpan={10} style={{ margin: 0, fontSize: "20px" }}><span className="table-title">{pageName}</span></th>
             </tr>
             <tr>
               <th>نمبر شمار</th>
@@ -211,7 +211,7 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
             {entries.length === 0 && (
               <tr>
                 <td colSpan={10} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
-                  کوئی اندراج نہیں۔ نیا اندراج شامل کرنے کے لیے "نیا اندراج" بٹن دبائیں۔
+                  <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={22} /></span><span>کوئی اندراج نہیں۔ نیا اندراج شامل کرنے کے لیے "نیا اندراج" بٹن دبائیں۔</span></div>
                 </td>
               </tr>
             )}
@@ -219,7 +219,7 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
             {entries.length > 0 && transactions.length === 0 && (
               <tr>
                 <td colSpan={10} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
-                  کوئی اندراج نہی۔
+                  <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={22} /></span><span>کوئی اندراج نہی۔</span></div>
                 </td>
               </tr>
             )}

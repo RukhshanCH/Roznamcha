@@ -5,7 +5,7 @@ import { usePaginatedList } from "@/lib/pagination";
 import Pagination from "@/components/ui/TablePagination";
 import { getTrashEntries, restoreEntry, permanentlyDeleteEntry, getTrashEntriesCs, getTrashEntriesPy, getTrashEntriesEx, restoreEntryEx, restoreEntryPy, restoreEntryCs, permanentlyDeleteEntryEx, permanentlyDeleteEntryCs, permanentlyDeleteEntryPy } from '@/db/trash';
 import type { CustomerEntry, ExpensesEntry, JournalEntry, PaymentsEntry, TrashItem } from "@/types";
-import { RotateCcw, Undo2 } from "lucide-react";
+import { RotateCcw, Undo2, ClipboardList } from "lucide-react";
 import Modal from './Modal';
 
 export default function TransactionTableTr() {
@@ -214,7 +214,7 @@ export default function TransactionTableTr() {
             <table className="data-table">
                 <thead>
                     <tr>
-                        <th colSpan={10} style={{ margin: 0, fontSize: "20px" }}>ری سائیکل بن</th>
+                        <th colSpan={10} style={{ margin: 0, fontSize: "20px" }}><span className="table-title">ری سائیکل بن</span></th>
                     </tr>
                     <tr>
                         <th>نمبر شمار</th>
@@ -230,8 +230,8 @@ export default function TransactionTableTr() {
                 <tbody>
                     {allTrash.length === 0 ? (
                         <tr>
-                            <td colSpan={8} style={{ textAlign: "center" }}>
-                                ری سائیکل بن خالی ہے۔
+                            <td colSpan={8} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
+                                <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={22} /></span><span>ری سائیکل بن خالی ہے۔</span></div>
                             </td>
                         </tr>
                     ) : (

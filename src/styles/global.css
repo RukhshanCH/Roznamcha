@@ -6,30 +6,30 @@
 
 /* ===== CSS Variables (Design Tokens) ===== */
 :root {
-  --bg-primary: #F5F0E8;
-  --bg-sidebar: #1E293B;
-  --bg-sidebar-active: #3B82F6;
+  --bg-primary: #F4F6FE;
+  --bg-sidebar: #1D2942;
+  --bg-sidebar-active: #0B5BF5;
   --bg-card: #FFFFFF;
-  --bg-card-green: #ECFDF5;
-  --bg-card-gold: #FEF3C7;
-  --text-primary: #1F2937;
+  --bg-card-green: #E7F8EF;
+  --bg-card-gold: #FEF6DF;
+  --text-primary: #1D2942;
   --text-secondary: #4B5563;
   --text-sidebar: #FFFFFF;
   --text-sidebar-muted: #94A3B8;
-  --accent-blue: #3B82F6;
-  --accent-blue-light: #DBEAFE;
-  --accent-blue-hover: #2563EB;
+  --accent-blue: #0B5BF5;
+  --accent-blue-light: #E1EBFE;
+  --accent-blue-hover: #0A4CD6;
   --accent-green: #047857;
   --accent-green-hover: #0ca975;
   --accent-gold: #92400E;
-  --accent-purple-light: #F3E8FF;
+  --accent-purple-light: #EFE4FD;
   --accent-purple-text: #7C3AED;
   --accent-purple-icon: #C4B5FD;
-  --border-color: #E5E7EB;
-  --table-header-bg: #F9FAFB;
-  --table-footer-bg: #F9FAFB;
+  --border-color: #E3E7F4;
+  --table-header-bg: #EDF0FA;
+  --table-footer-bg: #F4F6FE;
   --badge-red: #B91C1C;
-  --badge-red-light: #fcd1d1;
+  --badge-red-light: #FFE8EA;
 
   --font-primary: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
   --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
@@ -41,9 +41,9 @@
   --section-gap: 24px;
   --table-cell-padding: 12px 16px;
 
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-header: 0 1px 3px rgba(0, 0, 0, 0.05);
-  --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-card: 0 2px 12px rgba(29, 41, 66, 0.06), 0 1px 3px rgba(29, 41, 66, 0.05);
+  --shadow-header: 0 1px 3px rgba(29, 41, 66, 0.05);
+  --shadow-hover: 0 8px 24px rgba(29, 41, 66, 0.10);
 }
 
 /* ===== Reset & Base ===== */
@@ -196,7 +196,7 @@ input[type="number"] {
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
   transition: background-color 150ms ease;
   text-decoration: none;
@@ -440,8 +440,9 @@ span.sidebar-company-avatar {
   position: relative;
   width: 37px;
   padding: 8px 12px;
-  border: 1px solid #999;
-  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: #F2F5FE;
+  border-radius: 999px;
   font-family: var(--font-ui);
   font-size: 0.875rem;
   color: var(--text-primary);
@@ -705,7 +706,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   gap: 8px;
   height: 42px;
   padding: 0 20px;
-  background: linear-gradient(135deg, #3B82F6, #2563EB);
+  background: var(--accent-blue);
   color: white;
   border: none;
   border-radius: 8px;
@@ -799,7 +800,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .summary-card {
   background: var(--bg-card);
-  border-radius: 12px;
+  border-radius: 20px;
   padding: var(--card-padding);
   box-shadow: var(--shadow-card);
   display: flex;
@@ -807,6 +808,32 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   gap: 16px;
   transition: transform 200ms ease, box-shadow 200ms ease;
   cursor: default;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Soft wave along the bottom of each summary card (reference
+   design), in a deeper tint of the card's own colour. */
+.summary-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 40' preserveAspectRatio='none'%3E%3Cpath d='M0,22 C60,8 120,34 180,24 C230,16 270,22 300,14 L300,40 L0,40 Z' fill='%231D2942' fill-opacity='0.05'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+.summary-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.summary-card.white {
+  background: #F3F3F8;
 }
 
 .summary-card:hover {
@@ -861,11 +888,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .summary-card.red .card-icon-wrapper {
-  background: #f7b0b0;
+  background: #FBD9DC;
 }
 
 .summary-card.purple .card-icon-wrapper {
-  background: #C4B5FD;
+  background: #DDD6FE;
 }
 
 .card-icon-wrapper svg {
@@ -905,27 +932,27 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .card-label {
   font-family: var(--font-primary);
-  font-size: 0.875rem;
-  color: var(--text-secondary);
+  font-size: 0.9rem;
+  color: var(--text-primary);
 }
 
 .card-value {
   font-family: var(--font-ui);
-  font-size: 1.5rem;
+  font-size: 1.625rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
 .summary-card.blue .card-value {
-  color: #1D4ED8;
+  color: #2563EB;
 }
 
 .summary-card.green .card-value {
-  color: #047857;
+  color: #059669;
 }
 
 .summary-card.gold .card-value {
-  color: #92400E;
+  color: #D97706;
 }
 
 .summary-card.white .card-value {
@@ -933,7 +960,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .summary-card.red .card-value {
-  color: #B91C1C;
+  color: #DC2626;
 }
 
 .summary-card.purple .card-value {
@@ -941,11 +968,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .summary-card.teal {
-  background: #E0F2F1;
+  background: #E6F7F5;
 }
 
 .summary-card.teal .card-icon-wrapper {
-  background: #80CBC4;
+  background: #A7E8E0;
 }
 
 .summary-card.teal .card-icon-wrapper svg {
@@ -957,7 +984,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .summary-card.orange {
-  background: #FFF3E0;
+  background: #FFEDD5;
 }
 
 .summary-card.orange .card-icon-wrapper {
@@ -975,7 +1002,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 /* ===== Transaction Table ===== */
 .table-container {
   background: var(--bg-card);
-  border-radius: 12px;
+  border-radius: 20px;
   box-shadow: var(--shadow-card);
   overflow: hidden;
   /* When the pager scrolls the table back into view, stop below
@@ -992,12 +1019,54 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   background: var(--table-header-bg);
 }
 
+/* Table title band: the first thead row is white, with the table
+   name flanked by short hairlines (reference table design). */
+.data-table thead tr:first-child th {
+  background: white;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.table-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.table-title::before,
+.table-title::after {
+  content: "";
+  width: 72px;
+  height: 1px;
+  background: #C3D1FB;
+}
+
+/* Empty state: periwinkle badge with a list icon above the message
+   (reference table design). */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty-state-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #D1D6E8;
+  color: #A4ADC8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .data-table th {
   padding: var(--table-cell-padding);
   font-family: var(--font-primary);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   text-align: center;
   border-bottom: 2px solid var(--border-color);
   white-space: nowrap;
@@ -1242,7 +1311,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #3B82F6, #2563EB);
+  background: var(--accent-blue);
   color: white;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
@@ -1253,10 +1322,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    Moving the button under the pointer made it shimmer/flicker on
    hover-out (worst on scaled Windows displays); hover feedback is
    the darker background + shadow, press feedback is :active.
-   Hover also never swaps the gradient: background-image gradients
+   Hover also never swaps a background image: gradients
    are not interpolable, so the transition snapped to the end value
    mid-way — a single visible flicker on hover-out. The blue buttons
-   keep ONE gradient and darken via filter: brightness instead,
+   keep ONE flat background and darken via filter: brightness instead,
    which transitions smoothly. */
 .btn-primary:hover {
   filter: brightness(0.93);
@@ -1301,7 +1370,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .export-btn {
-  background: linear-gradient(135deg, #3B82F6, #2563EB);
+  background: var(--accent-blue);
   color: white;
   transition: filter 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -1381,10 +1450,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   gap: 8px;
   height: 42px;
   padding: 0 20px;
-  background: var(--accent-green);
+  background: #10B981;
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   cursor: pointer;
   font-family: var(--font-primary);
   font-size: 0.875rem;
@@ -1646,7 +1715,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 /* Responsive card grid fallback */
 .summary-cards {
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
 /* Utility to prevent body scroll when sidebar is open */
@@ -1788,7 +1857,7 @@ body.no-scroll {
 }
 
 .page-btn.active {
-  background: linear-gradient(135deg, #3B82F6, #2563EB);
+  background: var(--accent-blue);
   border-color: transparent;
   color: #fff;
   font-weight: 600;

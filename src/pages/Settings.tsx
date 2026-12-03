@@ -202,7 +202,7 @@ export default function Settings() {
                 .settings-card {
                     background: var(--bg-card);
                     border: 1px solid var(--border-color);
-                    border-radius: 12px;
+                    border-radius: 16px;
                     padding: 28px;
                     margin-bottom: 20px;
                     box-shadow: var(--shadow-card);

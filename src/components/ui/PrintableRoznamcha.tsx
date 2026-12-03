@@ -43,6 +43,7 @@ export default function PrintableRoznamcha({
 }: Props) {
   return (
     <div
+      className="printable-roznamcha"
       style={{
         width: "100%",
         padding: "40px",
@@ -56,46 +57,46 @@ export default function PrintableRoznamcha({
       }}
     >
       <style>{`
-        .print-table {
+        .printable-roznamcha .print-table {
           width: 100%;
           border-collapse: collapse;
           margin-bottom: 20px;
         }
-        .print-table th {
+        .printable-roznamcha .print-table th {
           background: #8B7355;
           color: white;
           padding: 8px;
           font-size: 13px;
           border: 1px solid #6D5A44;
         }
-        .print-table td {
+        .printable-roznamcha .print-table td {
           padding: 8px;
           border: 1px solid #D7CCC8;
           font-size: 12px;
           background: white;
         }
-        .print-table tr:nth-child(even) td {
+        .printable-roznamcha .print-table tr:nth-child(even) td {
           background: #FAF7F2;
         }
-        .summary-grid {
+        .printable-roznamcha .summary-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
           gap: 10px;
           margin-bottom: 24px;
         }
-        .summary-card {
+        .printable-roznamcha .summary-card {
           background: white;
           border: 1px solid #D7CCC8;
           border-top: 3px solid;
           padding: 10px;
           border-radius: 4px;
         }
-        .summary-label {
+        .printable-roznamcha .summary-label {
           font-size: 11px;
           color: #8B7355;
           margin-bottom: 4px;
         }
-        .summary-value {
+        .printable-roznamcha .summary-value {
           font-size: 13px;
           color: #3E2723;
           font-weight: bold;
