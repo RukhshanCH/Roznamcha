@@ -2018,6 +2018,10 @@ body.no-scroll {
   font-weight: 600;
 }
 
+.page-btn.active:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
 .page-btn:disabled {
   opacity: 0.45;
   cursor: default;
@@ -2119,7 +2123,22 @@ body.no-scroll {
 :root[data-theme="dark"] .page-btn {
   background: var(--bg-card);
   color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .page-btn.active {
+  background: var(--accent-blue);
+  border-color: transparent;
+  color: #fff;
+}
+
+:root[data-theme="dark"] .page-btn:hover:not(:disabled):not(.active) {
+  background: #232F47;
+  color: var(--text-primary);
   border-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .data-table tbody tr:hover {
+  background: #232F47;
 }
 
 :root[data-theme="dark"] .empty-state-icon {
