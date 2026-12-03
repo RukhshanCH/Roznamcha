@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSetting } from "@/hooks/useSetting";
-import Logo from "../../assets/Logo.webp";
+import { Building2 } from "lucide-react";
 
 const LoadingScreen = () => {
     const [profilePic] = useSetting<string | null>("profilePic", null);
@@ -37,7 +37,13 @@ const LoadingScreen = () => {
             ))}
 
             <div className="glass-card">
-                <img src={profilePic || Logo} className="loading-logo" alt="Roznamcha" />
+                {profilePic ? (
+                    <img src={profilePic} className="loading-logo" alt="Roznamcha" />
+                ) : (
+                    <div className="loading-logo loading-logo-icon" aria-label="Roznamcha">
+                        <Building2 size={56} />
+                    </div>
+                )}
 
                 <h2>Roznamcha</h2>
 

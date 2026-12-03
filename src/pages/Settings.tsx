@@ -2,7 +2,6 @@ import { useState, useRef, type ChangeEvent, type FormEvent } from "react";
 import { useSetting } from "@/hooks/useSetting";
 import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt } from "lucide-react";
 import { DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, sanitizeInvoiceGroups, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
-import Logo from "../assets/Logo.webp";
 import { useAtomValue } from 'jotai';
 import { userAtom } from '@/store/atoms';
 import { changeUserEmail, changeUserPassword, signOutUser, updateUserProfile } from '@/hooks/useAuth';
@@ -283,6 +282,12 @@ export default function Settings() {
                     object-fit: cover;
                     border: 3px solid var(--border-color);
                     background: var(--table-header-bg);
+                }
+                .profile-avatar-icon {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: var(--text-secondary);
                 }
                 .profile-avatar-placeholder {
                     width: 100%;
@@ -593,7 +598,13 @@ export default function Settings() {
                 <div className="profile-section">
                     {/* Avatar */}
                     <div className="profile-avatar-wrapper">
-                        <img src={profilePic ?? Logo} alt="Profile" className="profile-avatar" />
+                        {profilePic ? (
+                            <img src={profilePic} alt="Profile" className="profile-avatar" />
+                        ) : (
+                            <div className="profile-avatar profile-avatar-icon" aria-label="No company logo">
+                                <Building2 size={48} />
+                            </div>
+                        )}
 
                         <div
                             className="profile-avatar-overlay"
@@ -667,7 +678,7 @@ export default function Settings() {
                             )}
                         </div>
                         {profilePic === null && (
-                            <p className="form-hint" style={{ marginTop: "8px" }}>Using the default Roznamcha logo</p>
+                            <p className="form-hint" style={{ marginTop: "8px" }}>No company logo selected</p>
                         )}
                     </div>
                 </div>

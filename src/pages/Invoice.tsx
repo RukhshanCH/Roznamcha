@@ -4,7 +4,7 @@ import { parseAmountInput } from "@/lib/forgivingInput";
 import { frequentItemValues, loadItemUsage, recordItemUsage, type ItemUsage } from "@/lib/frequencyPrefs";
 import { generateInvoiceNumber, initDB, saveInvoiceCounter } from '@/db/roznamcha';
 import { useSetting } from "@/hooks/useSetting";
-import Logo from "../assets/Logo.webp";
+import { Building2 } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
@@ -362,7 +362,11 @@ const Invoice: React.FC = () => {
       <div dir="ltr" className="invoice-container" ref={pdfRef}>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
           <div className="logo">
-            <img src={profilePic ?? Logo} alt={companyName} />
+            {profilePic ? (
+              <img src={profilePic} alt={companyName} />
+            ) : (
+              <Building2 size={56} color="#4a5568" aria-label={companyName} />
+            )}
           </div>
           <div style={{ textAlign: "right" }}>
             <h1 className="invoice">INVOICE</h1>

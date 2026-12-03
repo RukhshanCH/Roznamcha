@@ -48,6 +48,14 @@
     animation: logo-float 3s ease-in-out infinite;
 }
 
+.loading-logo-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    color: #64748B;
+}
+
 .glass-card h2 {
 
     margin: 22px 0 30px;
