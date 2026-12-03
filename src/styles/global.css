@@ -734,6 +734,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .pdf-btn {
+  /* The tooltip bubble inside is absolutely positioned and anchors
+     to this button. (It used to anchor by accident, via the old
+     hover-lift transform; when the lift was removed in item 17 the
+     bubble lost its anchor and rendered off-screen.) */
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
