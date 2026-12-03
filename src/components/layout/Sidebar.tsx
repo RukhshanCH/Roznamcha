@@ -3,12 +3,14 @@ import { Link, useLocation, useNavigate } from '@/router';
 import {
   BookOpen, ReceiptText, LayoutDashboard, Users, MinusCircle,
   CloudUpload, Wallet, Trash, Settings, Building2, LogOut, X,
+  Sun, Moon,
 } from 'lucide-react';
 import { sidebarCollapsedAtom, userAtom } from '@/store/atoms';
 import { useEffect, useRef, useState } from 'react';
 import { useSetting } from '@/hooks/useSetting';
 import { signOutUser } from '@/hooks/useAuth';
 import Logo from '../../assets/Logo.webp';
+import { applyTheme, getStoredTheme, type ThemeMode } from '@/lib/theme';
 
 const menuItems = [
   { icon: LayoutDashboard, label: 'ڈیش بورڈ', path: '/dashboard' },
@@ -26,6 +28,15 @@ const menuItems = [
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useAtom(sidebarCollapsedAtom);
   const user = useAtomValue(userAtom);
+  const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
+  const chooseTheme = (mode: ThemeMode) => {
+    /* In the collapsed rail only the active half of the pill is
+       visible, so a tap there flips to the other mode instead of
+       re-choosing the one already showing. */
+    const next = collapsed ? (theme === "light" ? "dark" : "light") : mode;
+    setTheme(next);
+    applyTheme(next);
+  };
   const [companyName] = useSetting("companyName", "Company Name");
   const [profilePic] = useSetting<string | null>("profilePic", null);
   const [signOutError, setSignOutError] = useState('');
@@ -154,6 +165,26 @@ export default function Sidebar() {
           >
             <LogOut size={16} />
           </button>
+          <div className="theme-toggle" role="group" aria-label="Theme">
+            <button
+              type="button"
+              className={theme === "light" ? "active" : ""}
+              onClick={() => chooseTheme("light")}
+              aria-label="Light theme"
+              aria-pressed={theme === "light"}
+            >
+              <Sun size={15} />
+            </button>
+            <button
+              type="button"
+              className={theme === "dark" ? "active" : ""}
+              onClick={() => chooseTheme("dark")}
+              aria-label="Dark theme"
+              aria-pressed={theme === "dark"}
+            >
+              <Moon size={15} />
+            </button>
+          </div>
         </div>
         <Link to="/settings" className="sidebar-company" aria-label="Company settings">
           {profilePic ? (

@@ -5,8 +5,10 @@ import './styles/global.css'
 import App from './App.tsx'
 import './sidebar-toggle';
 import { installDatePickerClick } from './lib/datePickerClick';
+import { initTheme } from './lib/theme';
 
 installDatePickerClick();
+initTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
