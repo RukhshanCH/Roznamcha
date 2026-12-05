@@ -24,6 +24,7 @@ const cloudTables = new Map<string, TestRow[]>();
 const userId = 'user-a';
 const installationId = '00000000-0000-4000-8000-000000000001';
 const invoiceSequences = new Map<string, number>();
+let syncRecordFailure: { message: string } | null = null;
 
 function createSupabaseMock() {
   function from(table: string): TestQuery {
@@ -138,6 +139,7 @@ function createSupabaseMock() {
     }
 
     if (name === 'sync_user_record') {
+      if (syncRecordFailure) return { data: null, error: syncRecordFailure };
       const store = String(args.p_store);
       const payload = args.p_payload as TestRow;
       const table = store === 'entries' ? 'journal_entries' : store;
@@ -244,6 +246,31 @@ describe('offline-first cloud synchronization', () => {
       check.onerror = () => reject(check.error);
     });
     expect(remaining).toBeUndefined();
+  });
+
+  it('reports the real server error instead of a generic sync failure', async () => {
+    syncRecordFailure = { message: 'Unsupported local data store: legacy' };
+    try {
+      const { addEntry } = await import('@/db/indexedDB');
+      await addEntry({
+        serialNo: 1,
+        name: 'Row',
+        mobileNumber: '',
+        total: 25,
+        advance: 0,
+        remaining: 25,
+        remainingPlus: 0,
+        note: '',
+        paymentMethod: 'cash',
+        date: '2024-01-02',
+        createdAt: Date.UTC(2024, 0, 2),
+      });
+      const { pushPendingChanges } = await import('@/db/cloudSync');
+      await expect(pushPendingChanges(userId, installationId))
+        .resolves.toEqual(['Unsupported local data store: legacy']);
+    } finally {
+      syncRecordFailure = null;
+    }
   });
 
   it('pushes local writes, pulls remote rows, and keeps ownership isolated', async () => {

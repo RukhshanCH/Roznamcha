@@ -375,6 +375,20 @@ async function pushRecord(
   await markRecordSynced(outboxRecord, result.sync_version ?? 1, store);
 }
 
+/* Supabase errors are plain objects, not Error instances, so
+   an instanceof check alone reduces every server failure to
+   the generic text below and hides the actual cause (item 39:
+   a sync failure reported only "Cloud synchronization
+   failed.", which made the real error undiagnosable). */
+export function describeSyncError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (error !== null && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message: unknown }).message;
+    if (typeof message === 'string' && message.trim() !== '') return message;
+  }
+  return 'Cloud synchronization failed.';
+}
+
 async function deleteOutboxRecord(key: string): Promise<void> {
   const db = await initDB();
   const transaction = db.transaction(SYNC_OUTBOX_STORE_NAME, 'readwrite');
@@ -401,7 +415,7 @@ async function pushOutbox(userId: string, installationId: string): Promise<strin
       if (record.store === 'settings') await pushSetting(record, userId);
       else await pushRecord(record, userId, installationId);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Cloud synchronization failed.';
+      const message = describeSyncError(error);
       failures.push(message);
       await saveOutboxError(record, message);
     }

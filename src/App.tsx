@@ -7,6 +7,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { checkMonthlyBackup, recordMonthlyBackup } from '@/db/backup';
 import { Download, X } from 'lucide-react';
 import { emptyTrash, emptyTrashCs, emptyTrashEx } from '@/db/trash';
+import { describeSyncError } from '@/db/cloudSync';
 import { getAllEntries, initDB, updateEntry } from '@/db/roznamcha';
 import { getEntriesByDateEx } from '@/db/expenses';
 import { getSetting, setSetting } from '@/db/core';
@@ -122,7 +123,7 @@ function AuthenticatedApp() {
         });
       } catch (syncError) {
         if (!active) return;
-        const syncMessage = syncError instanceof Error ? syncError.message : 'Cloud synchronization failed.';
+        const syncMessage = describeSyncError(syncError);
         try {
           const [queued, conflicts] = await Promise.all([
             getSyncQueueCount(user.id),
