@@ -150,7 +150,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
               onChange={(event) => setConfirmPassword(event.target.value)}
             />
             {error && <p className="auth-error" role="alert">{error}</p>}
-            <button type="submit" disabled={sending}>
+            <button type="submit" disabled={sending} data-loading={sending || undefined}>
               {sending ? 'Please wait…' : 'Update password'}
             </button>
           </form>
@@ -220,7 +220,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
             {error && <p className="auth-error" role="alert">{error}</p>}
             {authError && <p className="auth-error" role="alert">{authError}</p>}
             {success && <p className="auth-success" role="status">{success}</p>}
-            <button type="submit" disabled={sending}>
+            <button type="submit" disabled={sending} data-loading={sending || undefined}>
               {sending
                 ? 'Please wait…'
                 : mode === 'magic'

@@ -41,6 +41,7 @@ export default function Sidebar() {
   const [profilePic] = useSetting<string | null>("profilePic", null);
   const [signOutError, setSignOutError] = useState('');
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (!showSignOutConfirm) return;
@@ -219,16 +220,21 @@ export default function Sidebar() {
             <h4>سائن آؤٹ</h4>
             <p>کیا آپ واقعی سائن آؤٹ کرنا چاہتے ہیں؟</p>
             <div className="modal-actions">
-              <button type="button" className="btn cancel-btn" onClick={() => setShowSignOutConfirm(false)}>
+              <button type="button" className="btn cancel-btn" disabled={signingOut} onClick={() => setShowSignOutConfirm(false)}>
                 <span className="urdu-btn-text">منسوخ</span>
               </button>
               <button
                 type="button"
                 className="btn danger-btn"
                 autoFocus
-                onClick={() => {
+                disabled={signingOut}
+                data-loading={signingOut || undefined}
+                onClick={async () => {
+                  if (signingOut) return;
+                  setSigningOut(true);
+                  await handleSignOut();
+                  setSigningOut(false);
                   setShowSignOutConfirm(false);
-                  void handleSignOut();
                 }}
               >
                 <LogOut size={16} /> <span className="urdu-btn-text">سائن آؤٹ</span>

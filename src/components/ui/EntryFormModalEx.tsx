@@ -60,8 +60,12 @@ export default function EntryFormModalEx() {
         setFormData((prev) => ({ ...prev, [field]: value }));
     };
 
+    const [busy, setBusy] = useState(false);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (busy) return;
+        setBusy(true);
 
         const entryData = {
             name: formData.name,
@@ -107,6 +111,7 @@ export default function EntryFormModalEx() {
             setMessage(err instanceof Error ? err.message : editingEntry?.id ? 'اندراج محفوظ کرنے میں خرابی۔ براہ کرم دوبارہ کوشش کریں۔' : 'اندراج شامل کرنے میں خرابی۔ براہ کرم دوبارہ کوشش کریں۔');
         }
 
+        setBusy(false);
         setFormData(initialFormData);
 
         setAlert(true);
@@ -188,7 +193,7 @@ export default function EntryFormModalEx() {
                             <RotateCcw size={16} />
 <span className="urdu-btn-text">منسوخ</span>
                         </button>
-                        <button type="submit" className="btn btn-primary" aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
+                        <button type="submit" disabled={busy} data-loading={busy || undefined} className="btn btn-primary" aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
                             <Save size={16} />
                             <span className="urdu-btn-text">{editingEntry ? 'محفوظ کریں' : 'شامل کریں'}</span>
                         </button>

@@ -1,7 +1,7 @@
 import { useAtom } from 'jotai';
 import { showModalAtom } from '@/store/atoms';
 import "@/styles/backup.css"
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 interface ModalProps {
     title: string;
@@ -20,10 +20,17 @@ interface ModalProps {
 
 const Modal = ({ title, submitText, handleSubmit, children, type = "button", ariaLabel, badge, badgeTone = "red", submitClassName = "export-btn", submitIcon }: ModalProps) => {
     const [showModal, setShowModal] = useAtom(showModalAtom);
+    const [busy, setBusy] = useState(false);
 
     const onSubmit = async () => {
-        await handleSubmit();
-        setShowModal(false);
+        if (busy) return;
+        setBusy(true);
+        try {
+            await handleSubmit();
+            setShowModal(false);
+        } finally {
+            setBusy(false);
+        }
     };
 
     useEffect(() => {
@@ -64,6 +71,7 @@ const Modal = ({ title, submitText, handleSubmit, children, type = "button", ari
                                 onClick={() => setShowModal(false)}
                                 type="button"
                                 aria-label="Cancel"
+                                disabled={busy}
                             >
                                 <span className="urdu-btn-text">منسوخ</span>
                             </button>
@@ -74,6 +82,8 @@ const Modal = ({ title, submitText, handleSubmit, children, type = "button", ari
                                 type={type}
                                 aria-label={ariaLabel}
                                 autoFocus
+                                disabled={busy}
+                                data-loading={busy || undefined}
                             >
                                 {submitIcon}
                                 <span className="urdu-btn-text">{submitText}</span>

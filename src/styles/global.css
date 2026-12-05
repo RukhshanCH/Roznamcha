@@ -2073,6 +2073,49 @@ body.no-scroll {
    Token flips first; below them, the surfaces whose colours
    are hard-coded in the light theme. The invoice paper and
    print styles intentionally stay white — they are documents. */
+/* ── Button loading state (site-wide) ─────────────────────────
+   A button with data-loading="true" shows a spinner while its
+   action runs; pair it with the disabled attribute. Text buttons
+   get the spinner after their label; the icon-only .pdf-btn swaps
+   its icon for a centred spinner. currentColor keeps it correct
+   in both themes. */
+@keyframes roz-spin {
+  to { transform: rotate(360deg); }
+}
+
+button[data-loading="true"] {
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+button[data-loading="true"]::after {
+  content: "";
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin-inline-start: 6px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: roz-spin 0.7s linear infinite;
+}
+
+.pdf-btn[data-loading="true"] {
+  opacity: 1;
+}
+
+.pdf-btn[data-loading="true"]::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+}
+
+.pdf-btn[data-loading="true"] > svg {
+  visibility: hidden;
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg-primary: #0D1526;

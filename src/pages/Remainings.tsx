@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import { Link } from '@/router';
 import { Printer, FileDown, Share2, Trash2 } from 'lucide-react';
@@ -41,6 +41,8 @@ export default function Remainings() {
     const handlePrint = useCallback(() => {
         window.print();
     }, []);
+
+    const [pdfBusy, setPdfBusy] = useState(false);
 
     const downloadPDF = async () => {
         if (!pdfRef.current) return;
@@ -218,7 +220,9 @@ export default function Remainings() {
                     className="pdf-btn download-btn"
                     type="button"
                     aria-label="Download PDF"
-                    onClick={() => downloadPDF()}
+                    disabled={pdfBusy}
+                    data-loading={pdfBusy || undefined}
+                    onClick={async () => { setPdfBusy(true); try { await downloadPDF(); } finally { setPdfBusy(false); } }}
                 >
                     <FileDown className="pdf-icon" size={18} />
                     <span className="tooltip">Download PDF</span>
@@ -228,7 +232,9 @@ export default function Remainings() {
                     className="pdf-btn share-btn"
                     type="button"
                     aria-label="Share PDF"
-                    onClick={() => handleSharePDF()}
+                    disabled={pdfBusy}
+                    data-loading={pdfBusy || undefined}
+                    onClick={async () => { setPdfBusy(true); try { await handleSharePDF(); } finally { setPdfBusy(false); } }}
                 >
                     <Share2
                         className="pdf-icon" size={18} />

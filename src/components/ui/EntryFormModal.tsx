@@ -87,8 +87,12 @@ export default function EntryFormModal({ isRemaining }: Props) {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
+  const [busy, setBusy] = useState(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
 
     const total = parseAmountInput(formData.total);
     const advance = parseAmountInput(formData.advance);
@@ -197,6 +201,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
       setType('error');
       setMessage(err instanceof Error ? err.message : editingEntry?.id ? 'اندراج محفوظ کرنے میں خرابی۔ براہ کرم دوبارہ کوشش کریں۔' : 'اندراج شامل کرنے میں خرابی۔ براہ کرم دوبارہ کوشش کریں۔');
     }
+    setBusy(false);
     setFormData(initialFormData);
 
     setAlert(true);
@@ -397,7 +402,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
               <RotateCcw size={16} />
 <span className="urdu-btn-text">منسوخ</span>
             </button>
-            <button disabled={isDisabled} type="submit" className={`btn ${isDisabled ? 'btn-disabled' : 'btn-primary'}`} aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
+            <button disabled={isDisabled || busy} data-loading={busy || undefined} type="submit" className={`btn ${isDisabled ? 'btn-disabled' : 'btn-primary'}`} aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
               <Save size={16} />
               <span className="urdu-btn-text">{editingEntry ? 'محفوظ کریں' : 'شامل کریں'}</span>
             </button>

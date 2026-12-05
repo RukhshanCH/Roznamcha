@@ -25,6 +25,8 @@ export default function Settings() {
     const [, setAlertType] = useAtom(alertTypeAtom);
     const [, setAlertMessage] = useAtom(alertMessageAtom);
     const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+    const [signingOut, setSigningOut] = useState(false);
+    const [nameSaving, setNameSaving] = useState(false);
 
     useEffect(() => {
         if (!showSignOutConfirm) return;
@@ -161,10 +163,16 @@ export default function Settings() {
 
     // Handle company name save
     const handleSaveName = async () => {
-        if (nameInput.trim()) {
-            await setCompanyName(nameInput.trim());
+        if (nameSaving) return;
+        setNameSaving(true);
+        try {
+            if (nameInput.trim()) {
+                await setCompanyName(nameInput.trim());
+            }
+            setIsEditingName(false);
+        } finally {
+            setNameSaving(false);
         }
-        setIsEditingName(false);
     };
 
     const handleCancelName = () => {
@@ -653,7 +661,7 @@ export default function Settings() {
                                     }}
                                     placeholder="Company Name"
                                 />
-                                <button className="btn btn-primary btn-sm" onClick={handleSaveName}>
+                                <button className="btn btn-primary btn-sm" disabled={nameSaving} data-loading={nameSaving || undefined} onClick={handleSaveName}>
                                     <Save size={14} /> Save
                                 </button>
                                 <button className="btn btn-secondary btn-sm" onClick={handleCancelName}>
@@ -789,7 +797,7 @@ export default function Settings() {
                     {accountMessages.map((message) => (
                         <p key={message} role="status" className="auth-success">{message}</p>
                     ))}
-                    <button className="btn btn-primary" type="submit" disabled={accountSaving} style={{ marginTop: "14px" }}>
+                    <button className="btn btn-primary" type="submit" disabled={accountSaving} data-loading={accountSaving || undefined} style={{ marginTop: "14px" }}>
                         <Save size={14} /> {accountSaving ? 'Saving…' : 'Save changes'}
                     </button>
                 </form>
@@ -872,16 +880,21 @@ export default function Settings() {
                             <h4>سائن آؤٹ</h4>
                             <p>کیا آپ واقعی سائن آؤٹ کرنا چاہتے ہیں؟</p>
                             <div className="modal-actions">
-                                <button type="button" className="btn cancel-btn" onClick={() => setShowSignOutConfirm(false)}>
+                                <button type="button" className="btn cancel-btn" disabled={signingOut} onClick={() => setShowSignOutConfirm(false)}>
                                     <span className="urdu-btn-text">منسوخ</span>
                                 </button>
                                 <button
                                     type="button"
                                     className="btn danger-btn"
                                     autoFocus
-                                    onClick={() => {
+                                    disabled={signingOut}
+                                    data-loading={signingOut || undefined}
+                                    onClick={async () => {
+                                        if (signingOut) return;
+                                        setSigningOut(true);
+                                        await handleSignOut();
+                                        setSigningOut(false);
                                         setShowSignOutConfirm(false);
-                                        void handleSignOut();
                                     }}
                                 >
                                     <LogOut size={16} /> <span className="urdu-btn-text">سائن آؤٹ</span>
@@ -992,7 +1005,7 @@ function ContactDetailsForm({
             )}
             {error && <p role="alert" className="auth-error">{error}</p>}
             {message && <p role="status" className="auth-success">{message}</p>}
-            <button className="btn btn-primary" type="submit" disabled={saving} style={{ marginTop: "14px" }}>
+            <button className="btn btn-primary" type="submit" disabled={saving} data-loading={saving || undefined} style={{ marginTop: "14px" }}>
                 <Save size={14} /> {saving ? 'Saving…' : 'Save contact details'}
             </button>
         </form>
@@ -1220,7 +1233,7 @@ function InvoiceItemsForm({
             )}
             {error && <p role="alert" className="auth-error">{error}</p>}
             {message && <p role="status" className="auth-success">{message}</p>}
-            <button className="btn btn-primary" type="submit" disabled={saving} style={{ marginTop: "14px" }}>
+            <button className="btn btn-primary" type="submit" disabled={saving} data-loading={saving || undefined} style={{ marginTop: "14px" }}>
                 <Save size={14} /> {saving ? 'Saving…' : 'Save invoice items'}
             </button>
         </form>

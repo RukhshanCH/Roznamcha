@@ -4,7 +4,7 @@ import { Link } from '@/router';
 import { CalendarDays, FileDown, Plus, Printer, Share2, Files, Trash2 } from "lucide-react";
 import TransactionTableEx from "@/components/ui/TransactionTableEx";
 import EntryFormModalEx from "@/components/ui/EntryFormModalEx";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deleteEntryEx, getEntriesByDateEx, getExpenses, renumberEntriesEx } from '@/db/expenses';
 import Modal from "@/components/ui/Modal";
 import { matchesSearch } from "@/lib/forgivingInput";
@@ -80,6 +80,8 @@ export default function ExpensesPage() {
     setSelectedDate(e.target.value);
   };
 
+
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const downloadPDF = async () => {
     if (!pdfRef.current) return;
@@ -279,7 +281,9 @@ export default function ExpensesPage() {
             className="pdf-btn download-btn"
             type="button"
             aria-label="Download PDF"
-            onClick={() => downloadPDF()}
+            disabled={pdfBusy}
+            data-loading={pdfBusy || undefined}
+            onClick={async () => { setPdfBusy(true); try { await downloadPDF(); } finally { setPdfBusy(false); } }}
           >
             <FileDown className="pdf-icon" size={18} />
             <span className="tooltip">Download PDF</span>
@@ -289,7 +293,9 @@ export default function ExpensesPage() {
             className="pdf-btn share-btn"
             type="button"
             aria-label="Share PDF"
-            onClick={() => handleSharePDF()}
+            disabled={pdfBusy}
+            data-loading={pdfBusy || undefined}
+            onClick={async () => { setPdfBusy(true); try { await handleSharePDF(); } finally { setPdfBusy(false); } }}
           >
             <Share2
               className="pdf-icon" size={18} />

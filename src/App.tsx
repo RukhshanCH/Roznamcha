@@ -240,8 +240,15 @@ function AuthenticatedApp() {
     };
   }, []);
 
+  const [backupBusy, setBackupBusy] = useState(false);
+
   const answerBackupPrompt = (download: boolean) => {
-    void recordMonthlyBackup(download).then(() => setBackupPromptOpen(false));
+    if (backupBusy) return;
+    setBackupBusy(true);
+    void recordMonthlyBackup(download).then(() => {
+      setBackupBusy(false);
+      setBackupPromptOpen(false);
+    });
   };
 
   return (
@@ -278,17 +285,17 @@ function AuthenticatedApp() {
             aria-label="Monthly backup reminder"
             onClick={(e) => e.stopPropagation()}
           >
-            <button type="button" className="modal-close-x" onClick={() => answerBackupPrompt(false)} aria-label="Close">
+            <button type="button" className="modal-close-x" disabled={backupBusy} onClick={() => answerBackupPrompt(false)} aria-label="Close">
               <X size={18} />
             </button>
             <div className="confirm-badge blue"><Download /></div>
             <h4>Monthly Backup</h4>
             <p>Would you like to download a monthly backup of your Roznamcha data now? (Recommended)</p>
             <div className="modal-actions">
-              <button type="button" className="btn cancel-btn" onClick={() => answerBackupPrompt(false)}>
+              <button type="button" className="btn cancel-btn" disabled={backupBusy} onClick={() => answerBackupPrompt(false)}>
                 Not now
               </button>
-              <button type="button" className="btn export-btn" autoFocus onClick={() => answerBackupPrompt(true)}>
+              <button type="button" className="btn export-btn" autoFocus disabled={backupBusy} data-loading={backupBusy || undefined} onClick={() => answerBackupPrompt(true)}>
                 <Download size={16} /> Download
               </button>
             </div>

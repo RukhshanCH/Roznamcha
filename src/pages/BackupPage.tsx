@@ -88,12 +88,19 @@ export default function BackupPage() {
     }
   };
 
-  const confirmPending = () => {
+  const [busy, setBusy] = useState(false);
+
+  const confirmPending = async () => {
     const action = pending;
-    setPending(null);
-    if (!action) return;
-    if (action.kind === "import") void runImport(action.file);
-    else void runExport(action.kind);
+    if (!action || busy) return;
+    setBusy(true);
+    try {
+      if (action.kind === "import") await runImport(action.file);
+      else await runExport(action.kind);
+    } finally {
+      setBusy(false);
+      setPending(null);
+    }
   };
 
   useEffect(() => {
@@ -315,10 +322,10 @@ export default function BackupPage() {
                 <p>کیا آپ واقعی اس بیک اپ کو درآمد کرنا چاہتے ہیں؟ درآمد شدہ ڈیٹا آپ کے موجودہ ڈیٹا میں شامل ہو جائے گا۔</p>
               )}
               <div className="modal-actions">
-                <button type="button" className="btn cancel-btn" onClick={() => setPending(null)}>
+                <button type="button" className="btn cancel-btn" disabled={busy} onClick={() => setPending(null)}>
                   <span className="urdu-btn-text">منسوخ</span>
                 </button>
-                <button type="button" className="btn export-btn" autoFocus onClick={confirmPending}>
+                <button type="button" className="btn export-btn" autoFocus disabled={busy} data-loading={busy || undefined} onClick={confirmPending}>
                   <span className="urdu-btn-text">درآمد کریں</span>
                   <Upload size={16} />
                 </button>
@@ -340,10 +347,10 @@ export default function BackupPage() {
               <h4>بیک اپ ڈاؤن لوڈ کریں</h4>
               <p>کیا آپ واقعی بیک اپ ڈاؤن لوڈ کرنا چاہتے ہیں؟</p>
               <div className="modal-actions">
-                <button type="button" className="btn cancel-btn" onClick={() => setPending(null)}>
+                <button type="button" className="btn cancel-btn" disabled={busy} onClick={() => setPending(null)}>
                   <span className="urdu-btn-text">منسوخ</span>
                 </button>
-                <button type="button" className="btn export-btn" autoFocus onClick={confirmPending}>
+                <button type="button" className="btn export-btn" autoFocus disabled={busy} data-loading={busy || undefined} onClick={confirmPending}>
                   <Download size={16} />
                   <span className="urdu-btn-text">ڈاؤن لوڈ کریں</span>
                 </button>

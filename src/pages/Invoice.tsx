@@ -646,6 +646,7 @@ const Invoice: React.FC = () => {
           aria-label="Download PDF"
           onClick={handleDownload}
           disabled={downloading}
+          data-loading={downloading || undefined}
         >
           {downloading ? "Generating PDF..." : "Download PDF"}
         </button>
