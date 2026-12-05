@@ -375,10 +375,28 @@ async function pushRecord(
   await markRecordSynced(outboxRecord, result.sync_version ?? 1, store);
 }
 
+async function deleteOutboxRecord(key: string): Promise<void> {
+  const db = await initDB();
+  const transaction = db.transaction(SYNC_OUTBOX_STORE_NAME, 'readwrite');
+  const complete = transactionDone(transaction);
+  transaction.objectStore(SYNC_OUTBOX_STORE_NAME).delete(key);
+  await complete;
+}
+
 async function pushOutbox(userId: string, installationId: string): Promise<string[]> {
   const failures: string[] = [];
   for (const record of await getOutbox(userId)) {
     if (record.lastError?.toLowerCase().includes('remote record changed')) continue;
+    /* Item 38: a queued change for a store the app no longer
+       has (payments, removed in item 35) can never sync — its
+       local store and its cloud table are both gone. Discard
+       it; retrying it failed every sync run and made every
+       add/edit report "queued locally but has not reached
+       Supabase" even though the change itself was fine. */
+    if (record.store !== 'settings' && !DATA_STORES.includes(record.store as CloudDataStore)) {
+      await deleteOutboxRecord(record.key);
+      continue;
+    }
     try {
       if (record.store === 'settings') await pushSetting(record, userId);
       else await pushRecord(record, userId, installationId);

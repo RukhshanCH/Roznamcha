@@ -215,6 +215,37 @@ describe('offline-first cloud synchronization', () => {
     setActiveSyncContext(userId, installationId);
   });
 
+  it('discards queued changes for a removed store instead of failing every sync', async () => {
+    const { initDB } = await import('@/db/indexedDB');
+    const db = await initDB();
+    const seed = db.transaction('syncOutbox', 'readwrite');
+    const seedDone = new Promise<void>((resolve, reject) => {
+      seed.oncomplete = () => resolve();
+      seed.onerror = () => reject(seed.error);
+    });
+    seed.objectStore('syncOutbox').put({
+      key: `${userId}:payments:1`,
+      mutationId: 'legacy-payments-mutation',
+      userId,
+      store: 'payments',
+      localId: 1,
+      operation: 'upsert',
+      createdAt: Date.UTC(2024, 0, 2),
+      attempts: 0,
+    });
+    await seedDone;
+
+    const { pushPendingChanges } = await import('@/db/cloudSync');
+    await expect(pushPendingChanges(userId, installationId)).resolves.toEqual([]);
+
+    const check = db.transaction('syncOutbox', 'readonly').objectStore('syncOutbox').get(`${userId}:payments:1`);
+    const remaining = await new Promise<unknown>((resolve, reject) => {
+      check.onsuccess = () => resolve(check.result);
+      check.onerror = () => reject(check.error);
+    });
+    expect(remaining).toBeUndefined();
+  });
+
   it('pushes local writes, pulls remote rows, and keeps ownership isolated', async () => {
     const { addEntry, getAllEntries } = await import('@/db/indexedDB');
     const { synchronizeUserData } = await import('@/db/cloudSync');
