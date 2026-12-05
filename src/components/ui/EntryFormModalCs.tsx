@@ -18,6 +18,7 @@ export default function EntryFormModalCs() {
     const [, setType] = useAtom(alertTypeAtom);
     const [, setMessage] = useAtom(alertMessageAtom);
     const [, setAlert] = useAtom(alertAtom);
+    const [busy, setBusy] = useState(false);
 
     useEffect(() => {
         if (editingEntry) {
@@ -55,8 +56,6 @@ export default function EntryFormModalCs() {
     const handleChange = (field: string, value: string) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
     };
-
-    const [busy, setBusy] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

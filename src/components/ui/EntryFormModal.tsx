@@ -31,6 +31,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
   const [, setAlert] = useAtom(alertAtom);
   const [, setType] = useAtom(alertTypeAtom);
   const [, setMessage] = useAtom(alertMessageAtom);
+  const [busy, setBusy] = useState(false);
 
   const isDisabled = remainingPlusValue
     ? !(parseAmountInput(formData.remainingPlus) > 0 && parseAmountInput(formData.remainingPlus) <= (editingEntry?.remaining ?? 0))
@@ -86,8 +87,6 @@ export default function EntryFormModal({ isRemaining }: Props) {
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
-
-  const [busy, setBusy] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
