@@ -404,9 +404,8 @@ async function pushOutbox(userId: string, installationId: string): Promise<strin
     /* Item 38: a queued change for a store the app no longer
        has (payments, removed in item 35) can never sync — its
        local store and its cloud table are both gone. Discard
-       it; retrying it failed every sync run and made every
-       add/edit report "queued locally but has not reached
-       Supabase" even though the change itself was fine. */
+       it; retrying it failed every sync run and kept the sync
+       status in error even though the change itself was fine. */
     if (record.store !== 'settings' && !DATA_STORES.includes(record.store as CloudDataStore)) {
       await deleteOutboxRecord(record.key);
       continue;

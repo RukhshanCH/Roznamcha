@@ -42,8 +42,6 @@ import {
   updateEntryEx as updateEntryExLocal,
 } from '@/db/indexedDB';
 import {
-  getSyncConflicts,
-  pushPendingChanges,
   refreshCloudSettings,
   refreshCloudStore,
 } from '@/db/cloudSync';
@@ -73,31 +71,21 @@ async function refresh(store: CloudStore, date?: string): Promise<void> {
   await refreshCloudStore(userId, store, date);
 }
 
-async function pushIfOnline(): Promise<void> {
-  if (!isCloudOnline()) return;
-  const userId = getActiveSyncUser();
-  const installationId = getActiveInstallationId();
-  if (!userId || !installationId) throw new Error('The active cloud account is unavailable.');
-
-  const failures = await pushPendingChanges(userId, installationId);
-  const conflicts = await getSyncConflicts(userId);
-  if (conflicts.length > 0) {
-    throw new Error('Your change is saved locally, but a cloud conflict needs review.');
-  }
-  if (failures.length > 0) {
-    throw new Error(`Your change is queued locally but has not reached Supabase: ${failures[0]}`);
-  }
-}
-
+/* Local-first writes: the local operation queues its change in
+   the sync outbox, and queueing already dispatches
+   'roznamcha:sync-needed' (see localSync), so the app's
+   background sync loop pushes it within moments and keeps
+   retrying on its 30-second cycle, on focus and on reconnect.
+   Writes therefore return as soon as the local change lands
+   instead of waiting on the network; sync failures and
+   conflicts surface in the header sync status rather than as
+   errors on the save itself. */
 async function write<T>(operation: () => Promise<T>): Promise<T> {
-  const result = await operation();
-  await pushIfOnline();
-  return result;
+  return operation();
 }
 
 async function writeTrash(operation: () => Promise<void>): Promise<void> {
   await operation();
-  await pushIfOnline();
 }
 
 export { initDB };

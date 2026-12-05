@@ -316,6 +316,7 @@ describe('offline-first cloud synchronization', () => {
 
   it('uses Supabase-backed domain facades for online reads, writes, and trash', async () => {
     const repository = await import('@/db/roznamcha');
+    const { synchronizeUserData } = await import('@/db/cloudSync');
     const id = await repository.addEntry({
       serialNo: 1,
       name: 'Cloud primary row',
@@ -330,6 +331,9 @@ describe('offline-first cloud synchronization', () => {
       createdAt: Date.UTC(2025, 1, 1),
       debtId: 'debt-primary',
     });
+    // Writes are local-first (item 41): the background sync loop
+    // delivers them; run it explicitly, as the app loop would.
+    await synchronizeUserData(userId, installationId);
     expect(cloudTables.get('journal_entries')).toHaveLength(1);
     expect((await repository.getAllEntries())[0].name).toBe('Cloud primary row');
 
@@ -337,9 +341,11 @@ describe('offline-first cloud synchronization', () => {
       ...(await repository.getAllEntries())[0],
       name: 'Cloud updated row',
     });
+    await synchronizeUserData(userId, installationId);
     expect(cloudTables.get('journal_entries')?.[0].name).toBe('Cloud updated row');
 
     await repository.deleteEntry(id);
+    await synchronizeUserData(userId, installationId);
     expect(cloudTables.get('journal_entries')?.[0].is_deleted).toBe(true);
     expect(await repository.getAllEntries()).toHaveLength(0);
     expect(await (await import('@/db/trash')).getTrashEntries()).toHaveLength(1);
@@ -397,20 +403,26 @@ describe('offline-first cloud synchronization', () => {
 
   it('writes and reads settings through Supabase', async () => {
     const settings = await import('@/db/core');
+    const { synchronizeUserData } = await import('@/db/cloudSync');
     await settings.setSetting('companyName', 'Cloud company');
+    await synchronizeUserData(userId, installationId);
     expect(cloudTables.get('user_settings')?.[0].value).toBe('Cloud company');
     expect(await settings.getSetting('companyName')).toBe('Cloud company');
   });
 
   it('removes a setting (null value) without a sync error and clears the cloud row', async () => {
     const settings = await import('@/db/core');
+    const { synchronizeUserData } = await import('@/db/cloudSync');
     await settings.setSetting('profilePic', 'data:image/png;base64,AAAA');
+    await synchronizeUserData(userId, installationId);
     expect(cloudTables.get('user_settings')).toHaveLength(1);
     await settings.setSetting<string | null>('profilePic', null);
+    await synchronizeUserData(userId, installationId);
     expect(cloudTables.get('user_settings')).toHaveLength(0);
     expect(await settings.getSetting('profilePic')).toBeUndefined();
     // A fresh write after removal inserts cleanly (no stale expected version).
     await settings.setSetting('profilePic', 'data:image/png;base64,BBBB');
+    await synchronizeUserData(userId, installationId);
     expect(cloudTables.get('user_settings')?.[0].value).toBe('data:image/png;base64,BBBB');
   });
 
@@ -425,6 +437,7 @@ describe('offline-first cloud synchronization', () => {
     setActiveSyncContext(userId, '00000000-0000-4000-8000-000000000002');
     expect(await settings.getSetting('companyName')).toBe('Device A');
     await settings.setSetting('companyName', 'Device B');
+    await sync.synchronizeUserData(userId, '00000000-0000-4000-8000-000000000002');
 
     const [remote] = cloudTables.get('user_settings') ?? [];
     expect(remote?.source_installation_id).toBe(canonicalInstallationId);
@@ -437,13 +450,16 @@ describe('offline-first cloud synchronization', () => {
     const settings = await import('@/db/core');
     const sync = await import('@/db/cloudSync');
     await settings.setSetting('companyName', 'Initial');
+    await sync.synchronizeUserData(userId, installationId);
     const remote = cloudTables.get('user_settings')?.[0];
     if (!remote) throw new Error('Expected the cloud setting to be created.');
     remote.value = 'Changed on another device';
     remote.sync_version = 2;
 
-    await expect(settings.setSetting('companyName', 'Changed here'))
-      .rejects.toThrow(/conflict needs review/);
+    // Local-first (item 41): the write itself resolves; the
+    // conflict surfaces when the background sync runs.
+    await settings.setSetting('companyName', 'Changed here');
+    await sync.synchronizeUserData(userId, installationId);
     const [conflict] = await sync.getSyncConflicts(userId);
     expect(conflict?.store).toBe('settings');
     await sync.resolveSyncConflict(userId, conflict, 'local');
