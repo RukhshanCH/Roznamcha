@@ -275,6 +275,19 @@ input[type="number"] {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
+.theme-toggle button:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #E9EEF8;
+}
+
+.sidebar-company {
+  transition: background 0.2s ease;
+}
+
+.sidebar-company:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
 .theme-toggle button.active {
   background: #FFFFFF;
   color: #1D2942;
@@ -494,13 +507,33 @@ span.sidebar-company-avatar {
   font-family: var(--font-ui);
   font-size: 0.875rem;
   color: var(--text-primary);
-  transition: all .3s ease;
+  /* The old "all .3s ease" made the expansion feel abrupt and
+     animated unrelated properties. The pill now glides open on
+     hover with a soft ease-out, tints deeper and lifts a small
+     shadow; focus opens it fully with the accent ring. */
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease, border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.search-bar:hover {
+  width: 150px;
+  background: #E8EEFC;
+  border-color: #C3D1FB;
+  box-shadow: 0 2px 10px rgba(29, 41, 66, 0.08);
 }
 
 .search-bar:focus {
   width: 200px;
   border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px var(--accent-blue-light);
   outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-bar {
+    transition: none;
+  }
 }
 
 .header-right input {
@@ -508,6 +541,7 @@ span.sidebar-company-avatar {
   color: transparent;
 }
 
+.header-right input:hover,
 .header-right input:focus {
   cursor: text;
   color: var(--text-primary);
@@ -515,8 +549,10 @@ span.sidebar-company-avatar {
 
 .header-right input::placeholder {
   opacity: 0;
+  transition: opacity 0.25s ease;
 }
 
+.header-right input:hover::placeholder,
 .header-right input:focus::placeholder {
   opacity: 1;
 }
@@ -531,6 +567,11 @@ span.sidebar-company-avatar {
   color: var(--text-secondary);
   cursor: pointer;
   z-index: 1;
+  /* The icon sits on top of the collapsed pill; without this it
+     swallows the hover (and the pill never expands when the
+     pointer is over the icon itself). Clicks still land on the
+     input beneath, which focuses it just like the label did. */
+  pointer-events: none;
 }
 
 .notification-btn {
@@ -2322,4 +2363,169 @@ button[data-loading="true"]::after {
   background: #0D1526;
   color: var(--text-primary);
   border-color: var(--border-color);
+}
+
+/* ── Dark theme completion pass (item 43) ─────────────────────
+   Surfaces and states the original dark block missed: light
+   hover washes (#F3F4F6 family) that flashed on dark surfaces,
+   the custom alert's own text/icon colours (its rules outrank
+   the inherited colour the first pass set), the red confirm
+   badge, error boxes, and Settings' scoped light styles. */
+
+/* Header + icon-button hovers (hamburger, search, modal and
+   table-row action buttons all shared the light wash). */
+:root[data-theme="dark"] .header-btn:hover {
+  background-color: #232F47;
+}
+
+:root[data-theme="dark"] .search-bar:hover {
+  background: #1E2A44;
+  border-color: #33456B;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .user-profile:hover {
+  background-color: #232F47;
+}
+
+:root[data-theme="dark"] .modal-close:hover {
+  background: #232F47;
+}
+
+:root[data-theme="dark"] .modal-close-x:hover {
+  background: #232F47;
+}
+
+:root[data-theme="dark"] .action-btn:hover {
+  background: #232F47;
+}
+
+/* Button hovers that only had a light-theme step. */
+:root[data-theme="dark"] .btn-secondary:hover {
+  background: #2C3B5C;
+}
+
+:root[data-theme="dark"] .cancel-btn:hover {
+  background: #2C3B5C;
+}
+
+:root[data-theme="dark"] .migration-card button.migration-secondary {
+  background: #232F47;
+}
+
+:root[data-theme="dark"] .migration-card button.migration-secondary:hover:not(:disabled) {
+  background: #2C3B5C;
+}
+
+/* Invoice toolbar (the invoice paper itself stays light). */
+:root[data-theme="dark"] .btn-reset {
+  background: #232F47;
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .btn-reset:hover {
+  background: #2C3B5C;
+}
+
+/* Custom alerts: title, description and per-type icon chips. */
+:root[data-theme="dark"] .custom-alert {
+  border-color: #2B3852;
+}
+
+:root[data-theme="dark"] .custom-alert .alert-title {
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .custom-alert .alert-description {
+  color: #9FADC6;
+}
+
+:root[data-theme="dark"] .custom-alert .alert-icon {
+  background: #1E3054;
+  color: #7FB0FF;
+}
+
+:root[data-theme="dark"] .custom-alert.success .alert-icon {
+  background: #123129;
+  color: #34D399;
+}
+
+:root[data-theme="dark"] .custom-alert.error .alert-icon {
+  background: #3E1E26;
+  color: #F87171;
+}
+
+/* Confirmation badges (the red one stayed pale pink). */
+:root[data-theme="dark"] .confirm-badge {
+  background: #3E1E26;
+  color: #F87171;
+}
+
+:root[data-theme="dark"] .confirm-badge.blue {
+  color: #7FB0FF;
+}
+
+/* Error boxes on the auth and migration cards. */
+:root[data-theme="dark"] .auth-error {
+  background: #3E1E26;
+  color: #F87171;
+}
+
+:root[data-theme="dark"] .migration-card [role="alert"] {
+  background: #3E1E26;
+  color: #F87171;
+}
+
+/* Settings' scoped light styles. */
+:root[data-theme="dark"] .btn-danger {
+  background: #3E1E26;
+  color: #F87171;
+  border-color: #5B2A33;
+}
+
+:root[data-theme="dark"] .btn-danger:hover {
+  background: #DC2626;
+  color: #fff;
+  border-color: #DC2626;
+}
+
+:root[data-theme="dark"] .company-name-display:hover {
+  background: #232F47;
+}
+
+:root[data-theme="dark"] .unsaved-warning {
+  background: #372C12;
+  border-color: #57500F;
+  color: #FCD34D;
+}
+
+:root[data-theme="dark"] .skeleton {
+  background-image: linear-gradient(90deg, #1A2438 25%, #2B3852 50%, #1A2438 75%);
+}
+
+/* Links and quiet text. */
+:root[data-theme="dark"] .breadcrumb a {
+  color: #7FB0FF;
+}
+
+:root[data-theme="dark"] .breadcrumb a:hover {
+  color: #A8C8FF;
+}
+
+:root[data-theme="dark"] .subtitle {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .edit-icon {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .auth-card button.auth-link {
+  color: #7FB0FF;
+}
+
+/* Tooltips: the near-black bubble needs a visible edge on
+   dark surfaces. */
+:root[data-theme="dark"] .tooltip {
+  background: #33456B;
 }
