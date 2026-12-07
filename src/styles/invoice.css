@@ -40,6 +40,26 @@
     object-fit: cover;
 }
 
+/* Company block + unit price (item 54): these colours used to be
+   inline styles in Invoice.tsx, which no theme rule could
+   override — they live here now so dark mode can reach them. */
+.invoice-container .company-contact {
+    color: #4a5568;
+}
+
+.invoice-container .company-name {
+    color: #2d3748;
+}
+
+.invoice-container .company-logo-icon {
+    color: #4a5568;
+}
+
+.invoice-container .unit-price-input {
+    color: #666;
+    cursor: default;
+}
+
 .invoice {
     display: inline-block;
     text-align: center;
@@ -698,5 +718,233 @@
 
     .invoice-container .measure-row input {
         width: 50px !important;
+    }
+}
+/* ===== Dark theme (item 54) =====
+   The invoice card follows the app theme on screen. Every rule
+   is scoped under .invoice-wrapper on purpose: the PDF flow
+   clones the container OUTSIDE the wrapper, so the clone keeps
+   the light document styling and PDFs stay white; the print
+   rules at the end likewise force the document colours. */
+:root[data-theme="dark"] .invoice-wrapper {
+    color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container .logo {
+    border-color: #94A3B8;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .addresses {
+    border-bottom-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .address-box {
+    border-right-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .address-box input {
+    color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .address-box input:not([readonly]) {
+    border-color: var(--border-color);
+    background: #232F47;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .address-box input:not([readonly]):hover {
+    border-color: #3D5178;
+    background: #26334E;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .address-box input:not([readonly]):focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(11, 91, 245, 0.35);
+    background: #232F47;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .address-box input:focus {
+    border-color: var(--border-color);
+    background: #232F47;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container th {
+    border-bottom-color: var(--border-color);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td {
+    border-bottom-color: #232F47;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td input,
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td select {
+    color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td input:focus {
+    border-color: var(--border-color);
+    background: #232F47;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td input:not([readonly]) {
+    border-color: var(--border-color);
+    background: #232F47;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td input:not([readonly]):hover {
+    border-color: #3D5178;
+    background: #26334E;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td input:not([readonly]):focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(11, 91, 245, 0.35);
+    background: #232F47;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td select {
+    border-color: var(--border-color);
+    background-color: #232F47;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239FADC6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td select:hover {
+    border-color: #3D5178;
+    background-color: #26334E;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container td select:focus {
+    border-color: var(--accent-blue);
+    background-color: #232F47;
+    box-shadow: 0 0 0 3px rgba(11, 91, 245, 0.35);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .measure-icon {
+    color: #9FADC6;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .summary-row input {
+    color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .summary-row input:not([readonly]) {
+    border-color: var(--border-color);
+    background: #232F47;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .summary-row input:not([readonly]):hover {
+    border-color: #3D5178;
+    background: #26334E;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .summary-row input:not([readonly]):focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(11, 91, 245, 0.35);
+    background: #232F47;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .btn-reset {
+    background: #2B3852;
+    color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .btn-reset:hover {
+    background: #33456B;
+}
+
+@media (max-width: 768px) {
+    :root[data-theme="dark"] .invoice-wrapper .address-box {
+        border-bottom-color: var(--border-color);
+    }
+}
+
+@media (max-width: 994px) {
+    :root[data-theme="dark"] .invoice-wrapper .invoice-container tbody tr {
+        background: var(--bg-card);
+        border-color: var(--border-color);
+    }
+
+    :root[data-theme="dark"] .invoice-wrapper .invoice-container td {
+        border-bottom-color: #232F47;
+    }
+
+    :root[data-theme="dark"] .invoice-wrapper .invoice-container td::before {
+        color: #9FADC6;
+    }
+}
+
+/* Print must keep the document colours even when the screen is
+   in dark mode (the dark rules above are normal declarations;
+   these !important resets win). */
+@media print {
+    .invoice-container {
+        color: #000 !important;
+    }
+
+    .invoice-container th,
+    .invoice-container td {
+        border-color: #ccc !important;
+    }
+
+    .addresses,
+    .address-box {
+        border-color: #ccc !important;
+    }
+
+    .invoice-container .logo {
+        border-color: #333 !important;
+    }
+
+    .header-bar-in {
+        background-color: #4a5568 !important;
+        color: #fff !important;
+    }
+
+    .invoice-container td::before {
+        color: #666 !important;
+    }
+
+    .invoice-container tbody tr {
+        background: #fff !important;
+    }
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container input::placeholder {
+    color: #7C8DB0;
+    opacity: 1;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container .company-contact {
+    color: #9FADC6;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container .company-name {
+    color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container .company-logo-icon {
+    color: #9FADC6;
+}
+
+:root[data-theme="dark"] .invoice-wrapper .invoice-container .unit-price-input {
+    color: #9FADC6;
+}
+
+@media print {
+    .invoice-container .company-contact {
+        color: #4a5568 !important;
+    }
+
+    .invoice-container .company-name {
+        color: #2d3748 !important;
+    }
+
+    .invoice-container .company-logo-icon {
+        color: #4a5568 !important;
     }
 }

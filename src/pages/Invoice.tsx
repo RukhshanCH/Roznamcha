@@ -295,7 +295,13 @@ const Invoice: React.FC = () => {
           }
         });
 
-      // 4. Mount off-screen
+      // 4. Mount off-screen. Item 54: pin the document colours
+      // on the clone itself — mounted outside .invoice-wrapper
+      // it would otherwise inherit the app's theme text colour
+      // (near-white in dark mode) for its static text, while the
+      // invoice is a light document in every theme.
+      clone.style.color = "#333";
+      clone.style.background = "#fff";
       clone.style.position = "absolute";
       clone.style.left = "-9999px";
       clone.style.top = "0";
@@ -369,13 +375,13 @@ const Invoice: React.FC = () => {
             {profilePic ? (
               <img src={profilePic} alt={companyName} />
             ) : (
-              <Building2 size={56} color="#4a5568" aria-label={companyName} />
+              <Building2 size={56} className="company-logo-icon" aria-label={companyName} />
             )}
           </div>
           <div style={{ textAlign: "right" }}>
             <h1 className="invoice">INVOICE</h1>
-            <div style={{ marginTop: 10, fontSize: 13, lineHeight: 1.5, color: "#4a5568" }}>
-              <div style={{ fontWeight: 700, fontSize: 15, color: "#2d3748" }}>{companyName}</div>
+            <div className="company-contact" style={{ marginTop: 10, fontSize: 13, lineHeight: 1.5 }}>
+              <div className="company-name" style={{ fontWeight: 700, fontSize: 15 }}>{companyName}</div>
               {businessAddress && <div>{businessAddress}</div>}
               {businessPhone && <div>{businessPhone}</div>}
               {businessEmail && <div>{businessEmail}</div>}
@@ -493,7 +499,7 @@ const Invoice: React.FC = () => {
                       updateItem(item.id, "unitPrice", e.target.value)
                     }
                     tabIndex={-1}
-                    style={{ cursor: "default", color: "#666" }}
+                    className="unit-price-input"
                   />
                 </td>
 

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { getEntriesByDateRange } from '@/db/roznamcha';
+import { getStoredTheme, type ThemeMode } from '@/lib/theme';
 import "../styles/dashboard.css";
 
 const BarChart = lazy(() => import("@/components/dashboard/BarChart"));
@@ -32,6 +33,21 @@ export default function DashboardPage() {
   const [customEnd, setCustomEnd] = useState(() => todayString());
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  /* Item 54: the chart draws on a canvas, so CSS tokens never
+     reach it — its colours are chosen here per theme. Watch the
+     <html data-theme> attribute so toggling the theme redraws
+     the chart immediately. */
+  const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   const rangeLabel = useMemo(() => {
     switch (rangeType) {
@@ -143,13 +159,13 @@ export default function DashboardPage() {
       plugins: {
         legend: {
           labels: {
-            color: "#1f2937",
+            color: theme === "dark" ? "#9FADC6" : "#1f2937",
           },
         },
         title: {
           display: true,
           text: `${rangeLabel} ${startDate === endDate ? startDate : `${startDate} - ${endDate}`}`,
-          color: "#111827",
+          color: theme === "dark" ? "#E9EEF8" : "#111827",
           font: {
             size: 20,
             weight: "bold" as const,
@@ -164,7 +180,7 @@ export default function DashboardPage() {
       scales: {
         x: {
           ticks: {
-            color: "#1f2937",
+            color: theme === "dark" ? "#9FADC6" : "#1f2937",
             font: {
               size: 12,
             },
@@ -176,7 +192,7 @@ export default function DashboardPage() {
         y: {
           beginAtZero: true,
           ticks: {
-            color: "#1f2937",
+            color: theme === "dark" ? "#9FADC6" : "#1f2937",
             font: {
               size: 12,
             },
@@ -187,7 +203,7 @@ export default function DashboardPage() {
         },
       },
     }),
-    [rangeLabel, startDate, endDate]
+    [rangeLabel, startDate, endDate, theme]
   );
 
   const displayRange =
