@@ -23,6 +23,13 @@ import {
 import { useAtom, useAtomValue } from 'jotai'
 import { getSyncConflicts, getSyncQueueCount, synchronizeUserData } from '@/db/cloudSync';
 import { getActiveInstallationId } from '@/db/syncContext';
+import {
+  SYNC_INTERVAL_MS,
+  checkScheduledSyncDue,
+  getNextScheduledSync,
+  markScheduledSlotDone,
+  recordSyncOutcome,
+} from '@/lib/syncSchedule';
 
 const RoznamchaPage = lazy(() => import('@/pages/RoznamchaPage'))
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
@@ -121,9 +128,23 @@ function AuthenticatedApp() {
           conflicts,
           error: result.failures[0],
         });
+        /* Item 47: persist the outcome for the Settings status
+           card, and let any successful run satisfy a scheduled
+           slot that came due (the catch-up rule: one successful
+           reconciliation covers every missed slot). A run with
+           push failures still pulled, but it does not count as
+           the slot's reconciliation. */
+        recordSyncOutcome(user.id, result.failures.length > 0
+          ? { ok: false, error: result.failures[0] }
+          : { ok: true });
+        if (result.failures.length === 0) {
+          const dueSlot = checkScheduledSyncDue(user.id, new Date());
+          if (dueSlot) markScheduledSlotDone(user.id, dueSlot);
+        }
       } catch (syncError) {
         if (!active) return;
         const syncMessage = describeSyncError(syncError);
+        recordSyncOutcome(user.id, { ok: false, error: syncMessage });
         try {
           const [queued, conflicts] = await Promise.all([
             getSyncQueueCount(user.id),
@@ -161,19 +182,50 @@ function AuthenticatedApp() {
         }
       });
     };
-    const timer = window.setInterval(() => { void synchronize(); }, 30_000);
+    /* Item 47: the periodic tick is 60 seconds and skips hidden
+       tabs (item 46) — the focus/visibility handlers run a sync
+       the moment the tab is used again, so an idle background
+       tab costs no requests at all. Overlapping triggers are
+       harmless: synchronize() has its in-flight guard and the
+       sync engine's coordinator joins duplicate runs. */
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      void synchronize();
+    }, SYNC_INTERVAL_MS);
+    /* Item 47: a one-shot timer aimed at the next scheduled
+       slot (9:00, 12:00, 15:00, 18:00 local) so a slot fires on
+       time while the app is open, re-armed after every firing.
+       If the app is closed or the tab hidden at the slot, the
+       timer does nothing — the next successful sync of any kind
+       satisfies the missed slot (see the catch-up marking in
+       synchronize()). */
+    let slotTimer: number | undefined;
+    const armSlotTimer = () => {
+      const next = getNextScheduledSync(new Date());
+      slotTimer = window.setTimeout(() => {
+        if (!document.hidden) void synchronize();
+        armSlotTimer();
+      }, Math.max(1000, next.getTime() - Date.now()));
+    };
+    armSlotTimer();
+    const handleVisibility = () => {
+      if (!document.hidden) void synchronize();
+    };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('focus', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('roznamcha:sync-needed', handleOnline);
     void synchronize();
 
     return () => {
       active = false;
       window.clearInterval(timer);
+      if (slotTimer !== undefined) window.clearTimeout(slotTimer);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('focus', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('roznamcha:sync-needed', handleOnline);
       setSyncStatus({ phase: 'idle', queued: 0, conflicts: [] });
     };

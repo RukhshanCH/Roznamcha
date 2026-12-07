@@ -8,11 +8,13 @@ vi.mock('@/lib/supabase', () => ({
 
 type TestRow = Record<string, unknown>;
 type TestError = { message: string };
-type QueryResult = { data: TestRow[]; error: TestError | null };
+type QueryResult = { data: TestRow[]; error: TestError | null; count?: number | null };
 
 interface TestQuery extends PromiseLike<QueryResult> {
-  select(columns?: string): TestQuery;
+  select(columns?: string, options?: { count?: string; head?: boolean }): TestQuery;
   eq(column: string, value: unknown): TestQuery;
+  gte(column: string, value: unknown): TestQuery;
+  gt(column: string, value: unknown): TestQuery;
   order(column: string, options?: { ascending?: boolean }): TestQuery;
   limit(count: number): TestQuery;
   range(from: number, to: number): TestQuery;
@@ -25,25 +27,47 @@ const userId = 'user-a';
 const installationId = '00000000-0000-4000-8000-000000000001';
 const invoiceSequences = new Map<string, number>();
 let syncRecordFailure: { message: string } | null = null;
+let fetchFailure: { message: string } | null = null;
 
 function createSupabaseMock() {
   function from(table: string): TestQuery {
     const filters = new Map<string, unknown>();
+    const gteFilters: Array<[string, unknown]> = [];
+    const gtFilters: Array<[string, unknown]> = [];
+    const orders: Array<{ column: string; ascending: boolean }> = [];
     let range: [number, number] | null = null;
-    let orderBy = '';
-    let orderAscending = true;
     let limitCount: number | null = null;
+    let headCount = false;
+    const compareRows = (a: TestRow, b: TestRow) => {
+      for (const { column, ascending } of orders) {
+        const cmp = String(a[column] ?? '').localeCompare(String(b[column] ?? ''));
+        if (cmp !== 0) return ascending ? cmp : -cmp;
+      }
+      return 0;
+    };
+    const matchingRows = () => (cloudTables.get(table) ?? []).filter((row) =>
+      [...filters].every(([key, value]) => row[key] === value)
+      && gteFilters.every(([key, value]) => String(row[key] ?? '') >= String(value))
+      && gtFilters.every(([key, value]) => String(row[key] ?? '') > String(value)));
     const builder: TestQuery = {
-      select() {
+      select(_columns, options) {
+        headCount = options?.head === true;
         return builder;
       },
       eq(column, value) {
         filters.set(column, value);
         return builder;
       },
+      gte(column, value) {
+        gteFilters.push([column, value]);
+        return builder;
+      },
+      gt(column, value) {
+        gtFilters.push([column, value]);
+        return builder;
+      },
       order(column, options) {
-        orderBy = column;
-        orderAscending = options?.ascending ?? true;
+        orders.push({ column, ascending: options?.ascending ?? true });
         return builder;
       },
       limit(count) {
@@ -55,12 +79,7 @@ function createSupabaseMock() {
         return builder;
       },
       async maybeSingle() {
-        const row = (cloudTables.get(table) ?? []).filter((item) =>
-          [...filters].every(([key, value]) => item[key] === value),
-        ).sort((a, b) => orderAscending
-          ? String(a[orderBy] ?? '').localeCompare(String(b[orderBy] ?? ''))
-          : String(b[orderBy] ?? '').localeCompare(String(a[orderBy] ?? '')))
-          .slice(0, limitCount ?? 1)[0];
+        const row = matchingRows().sort(compareRows).slice(0, limitCount ?? 1)[0];
         return { data: row ?? null, error: null };
       },
       async upsert(values, options) {
@@ -74,12 +93,16 @@ function createSupabaseMock() {
         return { error: null };
       },
       then(onfulfilled, onrejected) {
-        let rows = (cloudTables.get(table) ?? []).filter((row) =>
-          [...filters].every(([key, value]) => row[key] === value),
-        );
-        if (orderBy) rows = [...rows].sort((a, b) => orderAscending
-          ? String(a[orderBy]).localeCompare(String(b[orderBy]))
-          : String(b[orderBy]).localeCompare(String(a[orderBy])));
+        if (fetchFailure) {
+          return Promise.resolve({ data: null as unknown as TestRow[], error: fetchFailure })
+            .then(onfulfilled, onrejected);
+        }
+        let rows = matchingRows();
+        if (headCount) {
+          return Promise.resolve({ data: null as unknown as TestRow[], error: null, count: rows.length })
+            .then(onfulfilled, onrejected);
+        }
+        if (orders.length > 0) rows = [...rows].sort(compareRows);
         if (range) rows = rows.slice(range[0], range[1] + 1);
         return Promise.resolve({ data: rows, error: null }).then(onfulfilled, onrejected);
       },
@@ -196,6 +219,7 @@ describe('offline-first cloud synchronization', () => {
   beforeEach(async () => {
     cloudTables.clear();
     invoiceSequences.clear();
+    fetchFailure = null;
     vi.stubGlobal('navigator', { onLine: true });
     const supabase = await import('@/lib/supabase');
     vi.mocked(supabase.getSupabaseClient).mockReturnValue(createSupabaseMock() as never);
@@ -553,5 +577,283 @@ describe('offline-first cloud synchronization', () => {
     await resolveSyncConflict(userId, conflict, 'cloud');
     expect((await getAllEntries()).find((entry) => entry.id === id)?.name).toBe('Edited elsewhere');
     expect(await getSyncConflicts(userId)).toHaveLength(0);
+  });
+});
+
+describe('incremental synchronization (item 46)', () => {
+  beforeEach(async () => {
+    cloudTables.clear();
+    invoiceSequences.clear();
+    fetchFailure = null;
+    vi.stubGlobal('navigator', { onLine: true });
+    const supabase = await import('@/lib/supabase');
+    vi.mocked(supabase.getSupabaseClient).mockReturnValue(createSupabaseMock() as never);
+    const { initDB } = await import('@/db/indexedDB');
+    const db = await initDB();
+    const stores = [
+      'entries',
+      'customers',
+      'expenses',
+      'settings',
+      'syncOutbox',
+      'syncTombstones',
+    ];
+    const transaction = db.transaction(stores, 'readwrite');
+    const complete = transactionDone(transaction);
+    for (const store of stores) transaction.objectStore(store).clear();
+    await complete;
+    const { setActiveSyncContext } = await import('@/db/syncContext');
+    setActiveSyncContext(userId, installationId);
+  });
+
+  function cloudEntry(overrides: Partial<TestRow>): TestRow {
+    return {
+      id: 'seed-0001',
+      user_id: userId,
+      installation_id: installationId,
+      local_id: 1,
+      serial_no: 1,
+      name: 'Seeded row',
+      mobile_number: '',
+      total: 10,
+      advance: 0,
+      remaining: 10,
+      remaining_plus: 0,
+      note: '',
+      payment_method: 'cash',
+      date: '2025-01-02',
+      created_at: '2025-01-02T00:00:00.000Z',
+      debt_id: null,
+      is_backup: false,
+      backup_id: null,
+      is_deleted: false,
+      deleted_at: null,
+      sync_version: 1,
+      updated_at: '2025-01-02T00:00:00.000Z',
+      ...overrides,
+    };
+  }
+
+  it('downloads a store in full once, then fetches zero records when nothing changed', async () => {
+    cloudTables.set('journal_entries', [0, 1, 2, 3, 4].map((i) => cloudEntry({
+      id: `seed-000${i + 1}`,
+      local_id: i + 1,
+      serial_no: i + 1,
+      name: `Row ${i + 1}`,
+      updated_at: `2025-01-0${i + 2}T00:00:00.000Z`,
+    })));
+    const { synchronizeUserData, getSyncMetrics } = await import('@/db/cloudSync');
+    const { getAllEntries } = await import('@/db/indexedDB');
+    await synchronizeUserData(userId, installationId);
+    expect(await getAllEntries()).toHaveLength(5);
+    const baseline = getSyncMetrics().recordsFetched;
+    expect(baseline).toBeGreaterThanOrEqual(5);
+    await synchronizeUserData(userId, installationId);
+    expect(getSyncMetrics().recordsFetched - baseline).toBe(0);
+    expect(getSyncMetrics().lastRunFetched).toBe(0);
+    expect(await getAllEntries()).toHaveLength(5);
+  });
+
+  it('does not re-download 1,000 unchanged records on the next sync', async () => {
+    const base = Date.UTC(2025, 0, 2);
+    cloudTables.set('journal_entries', Array.from({ length: 1000 }, (_, i) => cloudEntry({
+      id: `bulk-${String(i).padStart(4, '0')}`,
+      local_id: i + 1,
+      serial_no: i + 1,
+      name: `Bulk ${i}`,
+      updated_at: new Date(base + i * 1000).toISOString(),
+    })));
+    const { synchronizeUserData, getSyncMetrics } = await import('@/db/cloudSync');
+    const { getAllEntries } = await import('@/db/indexedDB');
+    await synchronizeUserData(userId, installationId);
+    expect(await getAllEntries()).toHaveLength(1000);
+    const baseline = getSyncMetrics().recordsFetched;
+    await synchronizeUserData(userId, installationId);
+    expect(getSyncMetrics().recordsFetched - baseline).toBe(0);
+    expect(await getAllEntries()).toHaveLength(1000);
+  }, 60_000);
+
+  it('fetches only the one record that changed remotely', async () => {
+    cloudTables.set('journal_entries', [1, 2, 3].map((n) => cloudEntry({
+      id: `seed-000${n}`,
+      local_id: n,
+      serial_no: n,
+      name: `Row ${n}`,
+      updated_at: `2025-01-0${n + 1}T00:00:00.000Z`,
+    })));
+    const { synchronizeUserData, getSyncMetrics } = await import('@/db/cloudSync');
+    const { getAllEntries } = await import('@/db/indexedDB');
+    await synchronizeUserData(userId, installationId);
+    const remote = cloudTables.get('journal_entries')!;
+    remote[1].name = 'Changed remotely';
+    remote[1].sync_version = 2;
+    remote[1].updated_at = '2025-02-01T00:00:00.000Z';
+    const baseline = getSyncMetrics().recordsFetched;
+    await synchronizeUserData(userId, installationId);
+    expect(getSyncMetrics().recordsFetched - baseline).toBe(1);
+    expect((await getAllEntries()).some((entry) => entry.name === 'Changed remotely')).toBe(true);
+  });
+
+  it('applies a remote soft delete incrementally', async () => {
+    cloudTables.set('journal_entries', [1, 2].map((n) => cloudEntry({
+      id: `seed-000${n}`,
+      local_id: n,
+      serial_no: n,
+      name: `Row ${n}`,
+      updated_at: `2025-01-0${n + 1}T00:00:00.000Z`,
+    })));
+    const { synchronizeUserData, getSyncMetrics } = await import('@/db/cloudSync');
+    const { getAllEntries } = await import('@/db/indexedDB');
+    const { getTrashEntries } = await import('@/db/trash');
+    await synchronizeUserData(userId, installationId);
+    const remote = cloudTables.get('journal_entries')!;
+    remote[0].is_deleted = true;
+    remote[0].deleted_at = '2025-02-01T00:00:00.000Z';
+    remote[0].sync_version = 2;
+    remote[0].updated_at = '2025-02-01T00:00:00.000Z';
+    const baseline = getSyncMetrics().recordsFetched;
+    await synchronizeUserData(userId, installationId);
+    expect(getSyncMetrics().recordsFetched - baseline).toBe(1);
+    expect(await getAllEntries()).toHaveLength(1);
+    expect(await getTrashEntries()).toHaveLength(1);
+  });
+
+  it('keeps the cursor when a pull fails, so the retry still fetches the change', async () => {
+    cloudTables.set('journal_entries', [cloudEntry({})]);
+    const { synchronizeUserData, refreshCloudStore } = await import('@/db/cloudSync');
+    const { getAllEntries } = await import('@/db/indexedDB');
+    await synchronizeUserData(userId, installationId);
+    const remote = cloudTables.get('journal_entries')!;
+    remote[0].name = 'Changed while offline';
+    remote[0].sync_version = 2;
+    remote[0].updated_at = '2025-02-01T00:00:00.000Z';
+    fetchFailure = { message: 'network down' };
+    let caught: unknown = null;
+    try {
+      await refreshCloudStore(userId, 'entries');
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toMatchObject({ message: 'network down' });
+    fetchFailure = null;
+    await refreshCloudStore(userId, 'entries');
+    expect((await getAllEntries())[0].name).toBe('Changed while offline');
+  });
+
+  it('handles a same-timestamp batch larger than one page without skipping or duplicating', async () => {
+    const stamp = '2025-03-01T00:00:00.000Z';
+    cloudTables.set('journal_entries', Array.from({ length: 505 }, (_, i) => cloudEntry({
+      id: `batch-${String(i).padStart(4, '0')}`,
+      local_id: i + 1,
+      serial_no: i + 1,
+      name: `Batch ${i}`,
+      updated_at: stamp,
+    })));
+    const { synchronizeUserData, getSyncMetrics } = await import('@/db/cloudSync');
+    const { getAllEntries } = await import('@/db/indexedDB');
+    await synchronizeUserData(userId, installationId);
+    expect(await getAllEntries()).toHaveLength(505);
+    cloudTables.get('journal_entries')!.push(cloudEntry({
+      id: 'batch-0505',
+      local_id: 506,
+      serial_no: 506,
+      name: 'Batch 505',
+      updated_at: stamp,
+    }));
+    const baseline = getSyncMetrics().recordsFetched;
+    await synchronizeUserData(userId, installationId);
+    expect(await getAllEntries()).toHaveLength(506);
+    expect(getSyncMetrics().recordsFetched - baseline).toBe(1);
+  }, 60_000);
+
+  it('heals a change the cursor cannot see, via the row-count check', async () => {
+    cloudTables.set('journal_entries', [cloudEntry({
+      id: 'seed-new',
+      name: 'Visible row',
+      updated_at: '2025-02-01T00:00:00.000Z',
+    })]);
+    const { synchronizeUserData } = await import('@/db/cloudSync');
+    const { getAllEntries } = await import('@/db/indexedDB');
+    await synchronizeUserData(userId, installationId);
+    expect(await getAllEntries()).toHaveLength(1);
+    cloudTables.get('journal_entries')!.push(cloudEntry({
+      id: 'seed-old',
+      local_id: 2,
+      serial_no: 2,
+      name: 'Late-committed row',
+      updated_at: '2025-01-01T00:00:00.000Z',
+    }));
+    await synchronizeUserData(userId, installationId);
+    const names = (await getAllEntries()).map((entry) => entry.name);
+    expect(names).toHaveLength(2);
+    expect(names).toContain('Late-committed row');
+  });
+
+  it('keeps pull cursors independent per account', async () => {
+    cloudTables.set('journal_entries', [
+      cloudEntry({ id: 'a-1', name: 'Account A row', updated_at: '2025-02-01T00:00:00.000Z' }),
+      cloudEntry({
+        id: 'b-1',
+        user_id: 'user-b',
+        name: 'Account B row',
+        updated_at: '2025-01-01T00:00:00.000Z',
+      }),
+    ]);
+    const { synchronizeUserData } = await import('@/db/cloudSync');
+    const { getAllEntries } = await import('@/db/indexedDB');
+    await synchronizeUserData(userId, installationId);
+    expect((await getAllEntries()).map((entry) => entry.name)).toEqual(['Account A row']);
+    const { setActiveSyncContext } = await import('@/db/syncContext');
+    setActiveSyncContext('user-b', '00000000-0000-4000-8000-000000000002');
+    await synchronizeUserData('user-b', '00000000-0000-4000-8000-000000000002');
+    expect((await getAllEntries()).map((entry) => entry.name)).toEqual(['Account B row']);
+  });
+
+  it('joins duplicate concurrent sync triggers into a single run', async () => {
+    cloudTables.set('journal_entries', [cloudEntry({})]);
+    const { synchronizeUserData, getSyncMetrics } = await import('@/db/cloudSync');
+    const { getAllEntries } = await import('@/db/indexedDB');
+    const before = getSyncMetrics().duplicatesPrevented;
+    const first = synchronizeUserData(userId, installationId);
+    const second = synchronizeUserData(userId, installationId);
+    await Promise.all([first, second]);
+    expect(getSyncMetrics().duplicatesPrevented).toBeGreaterThan(before);
+    expect(await getAllEntries()).toHaveLength(1);
+  });
+
+  it('does not re-download setting values when only the fingerprint is checked', async () => {
+    const settings = await import('@/db/core');
+    const { synchronizeUserData, getSyncMetrics } = await import('@/db/cloudSync');
+    await settings.setSetting('profilePic', 'data:image/png;base64,AAAA');
+    await synchronizeUserData(userId, installationId);
+    expect(cloudTables.get('user_settings')).toHaveLength(1);
+    const baseline = getSyncMetrics().recordsFetched;
+    await synchronizeUserData(userId, installationId);
+    expect(getSyncMetrics().recordsFetched - baseline).toBe(0);
+  });
+
+  it('uploads offline creations on the next sync and downloads nothing for them afterwards', async () => {
+    const { addEntry, getAllEntries } = await import('@/db/indexedDB');
+    const { synchronizeUserData, getSyncMetrics } = await import('@/db/cloudSync');
+    await addEntry({
+      serialNo: 1,
+      name: 'Offline row',
+      mobileNumber: '',
+      total: 5,
+      advance: 0,
+      remaining: 5,
+      remainingPlus: 0,
+      note: '',
+      paymentMethod: 'cash',
+      date: '2025-01-02',
+      createdAt: Date.UTC(2025, 0, 2),
+    });
+    await synchronizeUserData(userId, installationId);
+    expect(cloudTables.get('journal_entries')).toHaveLength(1);
+    expect(getSyncMetrics().recordsUploaded).toBeGreaterThan(0);
+    const baseline = getSyncMetrics().recordsFetched;
+    await synchronizeUserData(userId, installationId);
+    expect(getSyncMetrics().recordsFetched - baseline).toBe(0);
+    expect(await getAllEntries()).toHaveLength(1);
   });
 });

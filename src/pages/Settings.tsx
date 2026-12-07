@@ -1,10 +1,20 @@
 import { useState, useRef, useEffect, type ChangeEvent, type FormEvent } from "react";
 import { useSetting } from "@/hooks/useSetting";
-import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt } from "lucide-react";
+import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt, RefreshCw } from "lucide-react";
 import { DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, sanitizeInvoiceGroups, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
 import { useAtom, useAtomValue } from 'jotai';
-import { userAtom, alertAtom, alertTypeAtom, alertMessageAtom } from '@/store/atoms';
+import { userAtom, alertAtom, alertTypeAtom, alertMessageAtom, syncStatusAtom } from '@/store/atoms';
 import { changeUserEmail, changeUserPassword, signOutUser, updateUserProfile } from '@/hooks/useAuth';
+import { describeSyncError, getSyncConflicts, getSyncQueueCount, synchronizeUserData } from '@/db/cloudSync';
+import { getActiveInstallationId } from '@/db/syncContext';
+import {
+    checkScheduledSyncDue,
+    getNextScheduledSync,
+    getSyncStatusRecord,
+    markScheduledSlotDone,
+    recordSyncOutcome,
+    type SyncStatusRecord,
+} from '@/lib/syncSchedule';
 
 export default function Settings() {
     const user = useAtomValue(userAtom);
@@ -248,6 +258,31 @@ export default function Settings() {
                     display: block;
                     flex-shrink: 0;
                     color: var(--accent-blue);
+                }
+                .sync-rows {
+                    display: flex;
+                    flex-direction: column;
+                    margin-bottom: 16px;
+                }
+                .sync-row {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: baseline;
+                    gap: 16px;
+                    padding: 7px 0;
+                    border-bottom: 1px solid var(--border-color);
+                    font-size: 0.9rem;
+                }
+                .sync-row:last-child {
+                    border-bottom: none;
+                }
+                .sync-label {
+                    color: var(--text-secondary);
+                }
+                .sync-value {
+                    color: var(--text-primary);
+                    font-weight: 600;
+                    text-align: right;
                 }
                 .form-subheading {
                     display: flex;
@@ -849,6 +884,9 @@ export default function Settings() {
                 )}
             </div>
 
+            {/* Cloud Synchronization — status + manual sync (item 47) */}
+            <SyncStatusCard />
+
             {/* Sign Out */}
             <div className="settings-card">
                 <h3 className="card-title"><LogOut size={18} /> Sign Out</h3>
@@ -1009,6 +1047,173 @@ function ContactDetailsForm({
                 <Save size={14} /> {saving ? 'Saving…' : 'Save contact details'}
             </button>
         </form>
+    );
+}
+
+// ─── Cloud Synchronization card (item 47) ───────────────────────────────
+// Status readouts come from the shared sync status atom (kept current
+// by the app's sync loop), the persisted per-user outcome record, and
+// the schedule module. The button runs the SAME engine as the
+// automatic sync (synchronizeUserData) — the coordinator inside it
+// joins or skips a run already in flight, so a manual click can
+// never overlap the periodic, scheduled, or focus-triggered syncs.
+const SYNC_PHASE_LABELS: Record<string, string> = {
+    idle: "Synced",
+    offline: "Offline",
+    syncing: "Synchronizing",
+    synced: "Synced",
+    pending: "Pending Changes",
+    conflict: "Conflicts Need Attention",
+    error: "Synchronization Failed",
+};
+
+function formatScheduledSlot(at: Date): string {
+    const time = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const now = new Date();
+    const sameDay = (a: Date, b: Date) =>
+        a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    if (sameDay(at, now)) return `Today, ${time}`;
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    if (sameDay(at, tomorrow)) return `Tomorrow, ${time}`;
+    return `${at.toLocaleDateString()}, ${time}`;
+}
+
+function SyncStatusCard() {
+    const user = useAtomValue(userAtom);
+    const [syncStatus, setSyncStatus] = useAtom(syncStatusAtom);
+    const [online, setOnline] = useState(() => navigator.onLine);
+    const [buttonState, setButtonState] = useState<"idle" | "running" | "success" | "failed">("idle");
+    const [record, setRecord] = useState<SyncStatusRecord | null>(null);
+    const [nextSlot, setNextSlot] = useState<Date>(() => getNextScheduledSync(new Date()));
+    const successTimer = useRef<number | undefined>(undefined);
+
+    useEffect(() => {
+        const updateOnline = () => setOnline(navigator.onLine);
+        window.addEventListener("online", updateOnline);
+        window.addEventListener("offline", updateOnline);
+        if (user?.id) setRecord(getSyncStatusRecord(user.id));
+        const tick = window.setInterval(() => setNextSlot(getNextScheduledSync(new Date())), 60_000);
+        return () => {
+            window.removeEventListener("online", updateOnline);
+            window.removeEventListener("offline", updateOnline);
+            window.clearInterval(tick);
+            if (successTimer.current !== undefined) window.clearTimeout(successTimer.current);
+        };
+    }, [user?.id]);
+
+    if (!user?.id) return null;
+
+    const runManualSync = async () => {
+        if (buttonState === "running") return;
+        if (!navigator.onLine) {
+            setRecord(recordSyncOutcome(user.id, {
+                ok: false,
+                error: "You are offline. Pending changes stay queued safely on this device.",
+            }));
+            setButtonState("failed");
+            return;
+        }
+        const installationId = getActiveInstallationId();
+        if (!installationId) {
+            setRecord(recordSyncOutcome(user.id, {
+                ok: false,
+                error: "The local installation identity is unavailable.",
+            }));
+            setButtonState("failed");
+            return;
+        }
+        setButtonState("running");
+        setSyncStatus((state) => ({ ...state, phase: "syncing", error: undefined }));
+        try {
+            const result = await synchronizeUserData(user.id, installationId);
+            const [queued, conflicts] = await Promise.all([
+                getSyncQueueCount(user.id),
+                getSyncConflicts(user.id),
+            ]);
+            setSyncStatus({
+                phase: conflicts.length > 0
+                    ? "conflict"
+                    : result.failures.length > 0
+                        ? "error"
+                        : queued > 0
+                            ? "pending"
+                            : "synced",
+                queued,
+                conflicts,
+                error: result.failures[0],
+            });
+            if (result.failures.length > 0) {
+                setRecord(recordSyncOutcome(user.id, { ok: false, error: result.failures[0] }));
+                setButtonState("failed");
+                return;
+            }
+            setRecord(recordSyncOutcome(user.id, { ok: true }));
+            const dueSlot = checkScheduledSyncDue(user.id, new Date());
+            if (dueSlot) markScheduledSlotDone(user.id, dueSlot);
+            setNextSlot(getNextScheduledSync(new Date()));
+            setButtonState("success");
+            successTimer.current = window.setTimeout(() => setButtonState("idle"), 3000);
+        } catch (error) {
+            const message = describeSyncError(error);
+            setRecord(recordSyncOutcome(user.id, { ok: false, error: message }));
+            setSyncStatus((state) => ({ ...state, phase: "error", error: message }));
+            setButtonState("failed");
+        }
+    };
+
+    const lastError = record?.lastError ?? syncStatus.error;
+    const buttonLabel = buttonState === "running"
+        ? "Synchronizing..."
+        : buttonState === "success"
+            ? "Synced Successfully"
+            : buttonState === "failed"
+                ? "Retry Synchronization"
+                : "Sync Now";
+
+    return (
+        <div className="settings-card">
+            <h3 className="card-title"><RefreshCw size={18} /> Cloud Synchronization</h3>
+            <div className="sync-rows">
+                <div className="sync-row">
+                    <span className="sync-label">Connection</span>
+                    <span className="sync-value">{online ? "Connected" : "Offline"}</span>
+                </div>
+                <div className="sync-row">
+                    <span className="sync-label">Status</span>
+                    <span className="sync-value">{SYNC_PHASE_LABELS[syncStatus.phase] ?? syncStatus.phase}</span>
+                </div>
+                <div className="sync-row">
+                    <span className="sync-label">Last successful sync</span>
+                    <span className="sync-value">
+                        {record?.lastSuccessAt ? new Date(record.lastSuccessAt).toLocaleString() : "Not recorded yet"}
+                    </span>
+                </div>
+                <div className="sync-row">
+                    <span className="sync-label">Next scheduled sync</span>
+                    <span className="sync-value">{formatScheduledSlot(nextSlot)}</span>
+                </div>
+                <div className="sync-row">
+                    <span className="sync-label">Pending uploads</span>
+                    <span className="sync-value">{syncStatus.queued}</span>
+                </div>
+            </div>
+            {lastError && (
+                <p role="alert" className="auth-error" style={{ marginBottom: "14px" }}>{lastError}</p>
+            )}
+            <button
+                className="btn btn-primary"
+                type="button"
+                onClick={() => { void runManualSync(); }}
+                disabled={buttonState === "running"}
+                data-loading={buttonState === "running" || undefined}
+            >
+                <RefreshCw size={14} /> {buttonLabel}
+            </button>
+            <p className="form-hint" style={{ marginTop: "12px" }}>
+                Automatic sync runs every minute while this tab is open, and on a schedule at
+                9:00 AM, 12:00 PM, 3:00 PM and 6:00 PM. Changes you save upload immediately.
+            </p>
+        </div>
     );
 }
 

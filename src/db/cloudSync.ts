@@ -41,6 +41,176 @@ export type SyncConflict = {
 const DATA_STORES: CloudDataStore[] = ['entries', 'customers', 'expenses'];
 const PAGE_SIZE = 500;
 
+const STORE_TABLES: Record<CloudDataStore, 'journal_entries' | 'customers' | 'expenses'> = {
+  entries: 'journal_entries',
+  customers: 'customers',
+  expenses: 'expenses',
+};
+
+/* Item 46: explicit column lists for pulls. select('*') also
+   transferred columns the local record never uses; these lists
+   are exactly the fields mapCloudToLocal consumes, plus user_id
+   for the ownership filter and updated_at / sync_version for the
+   incremental cursor and the version gate. */
+const STORE_COLUMNS = {
+  entries: 'id,user_id,installation_id,local_id,serial_no,name,mobile_number,total,advance,remaining,remaining_plus,note,payment_method,date,created_at,debt_id,is_backup,backup_id,is_deleted,deleted_at,sync_version,updated_at',
+  customers: 'id,user_id,installation_id,local_id,serial_no,name,mobile_number,date,created_at,is_deleted,deleted_at,sync_version,updated_at',
+  expenses: 'id,user_id,installation_id,local_id,serial_no,name,description,amount,date,created_at,is_deleted,deleted_at,sync_version,updated_at',
+} as const;
+const SETTINGS_COLUMNS = 'user_id,key,value,source_installation_id,sync_version,updated_at' as const;
+const SETTINGS_FINGERPRINT_COLUMNS = 'key,source_installation_id,sync_version,updated_at' as const;
+
+/* Item 46: lightweight sync metrics — counts only, never record
+   contents. Cumulative counters persist in localStorage so the
+   before/after effect stays visible across sessions; the latest
+   figures are also exposed via getSyncMetrics() and on
+   window.__roznamchaSyncMetrics after each run. */
+export interface SyncMetrics {
+  fullPulls: number;
+  incrementalPulls: number;
+  recordsFetched: number;
+  recordsUploaded: number;
+  deletesUploaded: number;
+  failedSyncRuns: number;
+  duplicatesPrevented: number;
+  lastRunAt: string | null;
+  lastRunDurationMs: number | null;
+  lastRunFetched: number;
+}
+
+const METRICS_STORAGE_KEY = 'roznamcha:sync-metrics:v1';
+const EMPTY_METRICS: SyncMetrics = {
+  fullPulls: 0,
+  incrementalPulls: 0,
+  recordsFetched: 0,
+  recordsUploaded: 0,
+  deletesUploaded: 0,
+  failedSyncRuns: 0,
+  duplicatesPrevented: 0,
+  lastRunAt: null,
+  lastRunDurationMs: null,
+  lastRunFetched: 0,
+};
+
+function loadSyncMetrics(): SyncMetrics {
+  try {
+    if (typeof localStorage === 'undefined') return { ...EMPTY_METRICS };
+    const raw = localStorage.getItem(METRICS_STORAGE_KEY);
+    if (!raw) return { ...EMPTY_METRICS };
+    return { ...EMPTY_METRICS, ...(JSON.parse(raw) as Partial<SyncMetrics>) };
+  } catch {
+    return { ...EMPTY_METRICS };
+  }
+}
+
+const syncMetrics: SyncMetrics = loadSyncMetrics();
+
+function persistSyncMetrics(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(METRICS_STORAGE_KEY, JSON.stringify(syncMetrics));
+    }
+    if (typeof window !== 'undefined') {
+      (window as unknown as { __roznamchaSyncMetrics?: SyncMetrics }).__roznamchaSyncMetrics = { ...syncMetrics };
+    }
+  } catch {
+    /* Metrics are diagnostic only; never let them break a sync. */
+  }
+}
+
+export function getSyncMetrics(): SyncMetrics {
+  return { ...syncMetrics };
+}
+
+/* Item 46: durable per-user, per-store pull cursors. A cursor
+   lives in the settings store under an '@sync:' key — the prefix
+   the backup exporter already excludes — so it survives restarts,
+   is never backed up or pushed, and is wiped together with the
+   local database it describes. It names the newest cloud row, by
+   (updated_at, id), that a completed pull has merged, and it
+   advances only after a full pass over the store succeeds, so an
+   interrupted pull retries from the previous position. */
+interface SyncCursor {
+  updatedAt: string;
+  id: string;
+  lastFullAt: number;
+}
+
+const FULL_PULL_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const EPOCH_UPDATED_AT = '1970-01-01T00:00:00.000Z';
+
+function cursorStorageKey(userId: string, store: CloudDataStore): string {
+  return `@sync:cursor:${userId}:${store}`;
+}
+
+async function readSyncCursor(userId: string, store: CloudDataStore): Promise<SyncCursor | null> {
+  try {
+    const db = await initDB();
+    const transaction = db.transaction('settings', 'readonly');
+    const record = await requestValue<Record<string, unknown> | undefined>(
+      transaction.objectStore('settings').get(cursorStorageKey(userId, store)),
+    );
+    const value = record?.value as Partial<SyncCursor> | undefined;
+    if (!record || record.ownerUserId !== userId || !value
+      || typeof value.updatedAt !== 'string' || Number.isNaN(Date.parse(value.updatedAt))
+      || typeof value.id !== 'string' || typeof value.lastFullAt !== 'number') {
+      return null;
+    }
+    return { updatedAt: value.updatedAt, id: value.id, lastFullAt: value.lastFullAt };
+  } catch {
+    return null;
+  }
+}
+
+async function writeSyncCursor(userId: string, store: CloudDataStore, cursor: SyncCursor): Promise<void> {
+  const db = await initDB();
+  const transaction = db.transaction('settings', 'readwrite');
+  const complete = transactionDone(transaction);
+  transaction.objectStore('settings').put({
+    key: cursorStorageKey(userId, store),
+    value: cursor,
+    ownerUserId: userId,
+    syncStatus: 'synced',
+  });
+  await complete;
+}
+
+async function countLocalStoreRecords(userId: string, store: CloudDataStore): Promise<number> {
+  const db = await initDB();
+  const transaction = db.transaction([store, SYNC_TOMBSTONES_STORE_NAME], 'readonly');
+  const [records, tombstones] = await Promise.all([
+    requestValue<LocalRecord[]>(transaction.objectStore(store).getAll()),
+    requestValue<Array<{ userId?: string; store?: string }>>(
+      transaction.objectStore(SYNC_TOMBSTONES_STORE_NAME).getAll(),
+    ),
+  ]);
+  const owned = records.filter((record) => record.ownerUserId === userId).length;
+  /* A permanently deleted local record survives as a tombstone
+     whose cloud row still exists, so tombstones count toward the
+     local total the cloud count is compared against. */
+  const deleted = tombstones.filter((tombstone) => tombstone.userId === userId && tombstone.store === store).length;
+  return owned + deleted;
+}
+
+/* A HEAD count transfers no row data (headers only), which makes
+   it a cheap tripwire for the one case an (updated_at, id) cursor
+   cannot see: a row committed with an updated_at at or below the
+   cursor by a transaction that started before the cursor was
+   taken. */
+async function fetchCloudRowCount(store: CloudDataStore, userId: string): Promise<number | null> {
+  try {
+    const supabase = getSupabaseClient();
+    const { count, error } = await supabase
+      .from(STORE_TABLES[store])
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId);
+    if (error || typeof count !== 'number') return null;
+    return count;
+  } catch {
+    return null;
+  }
+}
+
 function requestValue<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -413,6 +583,8 @@ async function pushOutbox(userId: string, installationId: string): Promise<strin
     try {
       if (record.store === 'settings') await pushSetting(record, userId);
       else await pushRecord(record, userId, installationId);
+      syncMetrics.recordsUploaded += 1;
+      if (record.operation === 'delete') syncMetrics.deletesUploaded += 1;
     } catch (error) {
       const message = describeSyncError(error);
       failures.push(message);
@@ -431,29 +603,55 @@ async function fetchCloudPage(
   userId: string,
   offset: number,
   date?: string,
+  cursor?: SyncCursor,
+  boundary?: boolean,
 ): Promise<CloudRow[]> {
   const supabase = getSupabaseClient();
   let result;
   switch (store) {
     case 'entries':
       {
-        let query = supabase.from('journal_entries').select('*').eq('user_id', userId);
+        let query = supabase.from('journal_entries').select(STORE_COLUMNS.entries).eq('user_id', userId);
         if (date) query = query.eq('date', date);
-        result = await query.order('id').range(offset, offset + PAGE_SIZE - 1);
+        if (cursor && boundary) {
+          result = await query.eq('updated_at', cursor.updatedAt).gt('id', cursor.id)
+            .order('id').range(offset, offset + PAGE_SIZE - 1);
+        } else if (cursor) {
+          result = await query.gt('updated_at', cursor.updatedAt)
+            .order('updated_at').order('id').range(offset, offset + PAGE_SIZE - 1);
+        } else {
+          result = await query.order('id').range(offset, offset + PAGE_SIZE - 1);
+        }
       }
       break;
     case 'customers':
       {
-        let query = supabase.from('customers').select('*').eq('user_id', userId);
+        let query = supabase.from('customers').select(STORE_COLUMNS.customers).eq('user_id', userId);
         if (date) query = query.eq('date', date);
-        result = await query.order('id').range(offset, offset + PAGE_SIZE - 1);
+        if (cursor && boundary) {
+          result = await query.eq('updated_at', cursor.updatedAt).gt('id', cursor.id)
+            .order('id').range(offset, offset + PAGE_SIZE - 1);
+        } else if (cursor) {
+          result = await query.gt('updated_at', cursor.updatedAt)
+            .order('updated_at').order('id').range(offset, offset + PAGE_SIZE - 1);
+        } else {
+          result = await query.order('id').range(offset, offset + PAGE_SIZE - 1);
+        }
       }
       break;
     case 'expenses':
       {
-        let query = supabase.from('expenses').select('*').eq('user_id', userId);
+        let query = supabase.from('expenses').select(STORE_COLUMNS.expenses).eq('user_id', userId);
         if (date) query = query.eq('date', date);
-        result = await query.order('id').range(offset, offset + PAGE_SIZE - 1);
+        if (cursor && boundary) {
+          result = await query.eq('updated_at', cursor.updatedAt).gt('id', cursor.id)
+            .order('id').range(offset, offset + PAGE_SIZE - 1);
+        } else if (cursor) {
+          result = await query.gt('updated_at', cursor.updatedAt)
+            .order('updated_at').order('id').range(offset, offset + PAGE_SIZE - 1);
+        } else {
+          result = await query.order('id').range(offset, offset + PAGE_SIZE - 1);
+        }
       }
       break;
   }
@@ -529,18 +727,121 @@ async function mergeCloudRecord(storeName: CloudDataStore, row: CloudRow, userId
   return changed;
 }
 
-async function pullData(userId: string, storeFilter?: CloudDataStore, date?: string): Promise<boolean> {
+async function pullStorePages(
+  userId: string,
+  store: CloudDataStore,
+  cursor: SyncCursor | null,
+): Promise<{ changed: boolean; maxSeen: SyncCursor | null }> {
   let changed = false;
-  for (const store of storeFilter ? [storeFilter] : DATA_STORES) {
+  let maxSeen: SyncCursor | null = null;
+  /* An incremental pull runs in two phases so the boundary can
+     never leak or duplicate a row: first the rows that share the
+     cursor's exact updated_at but carry a greater id (the tail of
+     a same-timestamp batch the previous pull stopped inside),
+     then everything strictly newer. A full pull is a single
+     id-ordered pass. Both phases page deterministically, and the
+     version gate in mergeCloudRecord makes any accidental
+     re-merge a no-op. */
+  const phases = cursor ? [true, false] : [false];
+  for (const boundary of phases) {
     for (let offset = 0; ; offset += PAGE_SIZE) {
-      const rows = await fetchCloudPage(store, userId, offset, date);
+      const rows = await fetchCloudPage(store, userId, offset, undefined, cursor ?? undefined, boundary);
+      syncMetrics.recordsFetched += rows.length;
       for (const row of rows) {
         changed = (await mergeCloudRecord(store, row, userId)) || changed;
+        if (!maxSeen || row.updated_at > maxSeen.updatedAt
+          || (row.updated_at === maxSeen.updatedAt && row.id > maxSeen.id)) {
+          maxSeen = { updatedAt: row.updated_at, id: row.id, lastFullAt: 0 };
+        }
       }
       if (rows.length < PAGE_SIZE) break;
     }
   }
+  return { changed, maxSeen };
+}
+
+async function pullStore(userId: string, store: CloudDataStore): Promise<boolean> {
+  const cursor = await readSyncCursor(userId, store);
+  const localCount = await countLocalStoreRecords(userId, store);
+  /* Trust the cursor only while the local data it describes is
+     still there, and only for a week: a cursor that claims merged
+     rows over an empty store means the local database was
+     replaced under it, and the weekly full pass bounds any drift
+     the cursor and the count check both missed. */
+  const cursorTrustworthy = cursor !== null
+    && !(localCount === 0 && cursor.id !== '')
+    && Date.now() - cursor.lastFullAt <= FULL_PULL_MAX_AGE_MS;
+  if (!cursorTrustworthy) {
+    const full = await pullStorePages(userId, store, null);
+    syncMetrics.fullPulls += 1;
+    persistSyncMetrics();
+    await writeSyncCursor(userId, store, {
+      updatedAt: full.maxSeen?.updatedAt ?? EPOCH_UPDATED_AT,
+      id: full.maxSeen?.id ?? '',
+      lastFullAt: Date.now(),
+    });
+    return full.changed;
+  }
+  const incremental = await pullStorePages(userId, store, cursor);
+  syncMetrics.incrementalPulls += 1;
+  let changed = incremental.changed;
+  let maxSeen = incremental.maxSeen;
+  let healed = false;
+  const cloudCount = await fetchCloudRowCount(store, userId);
+  if (cloudCount !== null && cloudCount > await countLocalStoreRecords(userId, store)) {
+    const heal = await pullStorePages(userId, store, null);
+    syncMetrics.fullPulls += 1;
+    changed = changed || heal.changed;
+    maxSeen = heal.maxSeen ?? maxSeen;
+    healed = true;
+  }
+  persistSyncMetrics();
+  await writeSyncCursor(userId, store, {
+    updatedAt: maxSeen?.updatedAt ?? cursor.updatedAt,
+    id: maxSeen?.id ?? cursor.id,
+    lastFullAt: healed ? Date.now() : cursor.lastFullAt,
+  });
   return changed;
+}
+
+async function pullData(userId: string, storeFilter?: CloudDataStore, date?: string): Promise<boolean> {
+  let changed = false;
+  for (const store of storeFilter ? [storeFilter] : DATA_STORES) {
+    if (date) {
+      /* Date-scoped reads (one day's page) keep the bounded
+         full-for-that-date pull and never touch the cursor. */
+      for (let offset = 0; ; offset += PAGE_SIZE) {
+        const rows = await fetchCloudPage(store, userId, offset, date);
+        syncMetrics.recordsFetched += rows.length;
+        for (const row of rows) {
+          changed = (await mergeCloudRecord(store, row, userId)) || changed;
+        }
+        if (rows.length < PAGE_SIZE) break;
+      }
+    } else {
+      changed = (await pullStore(userId, store)) || changed;
+    }
+  }
+  return changed;
+}
+
+/* Item 46: overlapping refreshes of the same store — several
+   screens mounting at once, a read racing the background sync —
+   join the run already in flight instead of each starting its
+   own pull. */
+const refreshRunsInFlight = new Map<string, Promise<void>>();
+
+function dedupeRefresh(key: string, run: () => Promise<void>): Promise<void> {
+  const inFlight = refreshRunsInFlight.get(key);
+  if (inFlight) {
+    syncMetrics.duplicatesPrevented += 1;
+    return inFlight;
+  }
+  const promise = run();
+  refreshRunsInFlight.set(key, promise);
+  return promise.finally(() => {
+    refreshRunsInFlight.delete(key);
+  });
 }
 
 export async function refreshCloudStore(
@@ -548,25 +849,78 @@ export async function refreshCloudStore(
   store: CloudDataStore,
   date?: string,
 ): Promise<void> {
-  const changed = await pullData(userId, store, date);
-  if (changed && typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('roznamcha:data-changed'));
-  }
+  return dedupeRefresh(`${userId}:${store}:${date ?? ''}`, async () => {
+    const changed = await pullData(userId, store, date);
+    if (changed && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('roznamcha:data-changed'));
+    }
+  });
 }
 
 export async function refreshCloudSettings(userId: string): Promise<void> {
-  const changed = await pullSettings(userId);
-  if (changed && typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('roznamcha:data-changed'));
-  }
+  return dedupeRefresh(`${userId}:settings`, async () => {
+    const changed = await pullSettings(userId);
+    if (changed && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('roznamcha:data-changed'));
+    }
+  });
 }
 
 async function pullSettings(userId: string): Promise<boolean> {
+  /* Item 46: settings rows are few, but a value can be a base64
+     profile picture — re-downloading every value on every sync
+     was pure egress. A fingerprint pass (key, installation,
+     version, updated_at — no values) is compared against the
+     local state first; the full values are fetched only when
+     something actually differs, and the merge below then runs
+     exactly as before. */
+  const { data: fingerprint, error: fingerprintError } = await getSupabaseClient()
+    .from('user_settings')
+    .select(SETTINGS_FINGERPRINT_COLUMNS)
+    .eq('user_id', userId)
+    .order('updated_at', { ascending: false });
+  if (fingerprintError) throw fingerprintError;
+  const cloudFingerprint = new Map<string, string>();
+  for (const row of fingerprint) {
+    const current = cloudFingerprint.get(row.key);
+    if (current === undefined
+      || (row.source_installation_id === CLOUD_SETTINGS_INSTALLATION_ID
+        && !current.startsWith(`${CLOUD_SETTINGS_INSTALLATION_ID}:`))) {
+      cloudFingerprint.set(row.key, `${row.source_installation_id}:${row.sync_version}`);
+    }
+  }
+  const fingerprintDb = await initDB();
+  const fingerprintTransaction = fingerprintDb.transaction(
+    ['settings', SYNC_OUTBOX_STORE_NAME],
+    'readonly',
+  );
+  const [localSettingRecords, outboxRecords] = await Promise.all([
+    requestValue<Record<string, unknown>[]>(fingerprintTransaction.objectStore('settings').getAll()),
+    requestValue<SyncOutboxRecord[]>(fingerprintTransaction.objectStore(SYNC_OUTBOX_STORE_NAME).getAll()),
+  ]);
+  const hasPendingSettings = outboxRecords.some(
+    (record) => record.userId === userId && record.store === 'settings',
+  );
+  if (!hasPendingSettings) {
+    const localFingerprint = new Map<string, string>();
+    for (const record of localSettingRecords) {
+      if (record.ownerUserId !== userId || typeof record.userSettingKey !== 'string') continue;
+      localFingerprint.set(
+        record.userSettingKey,
+        `${String(record.sourceInstallationId ?? '')}:${String(record.cloudVersion ?? '')}`,
+      );
+    }
+    const unchanged = localFingerprint.size === cloudFingerprint.size
+      && [...cloudFingerprint].every(([key, value]) => localFingerprint.get(key) === value);
+    if (unchanged) return false;
+  }
+
   const { data, error } = await getSupabaseClient().from('user_settings')
-    .select('*')
+    .select(SETTINGS_COLUMNS)
     .eq('user_id', userId)
     .order('updated_at', { ascending: false });
   if (error) throw error;
+  syncMetrics.recordsFetched += data.length;
 
   const newestByKey = new Map<string, typeof data[number]>();
   for (const row of data) {
@@ -627,7 +981,10 @@ async function pullSettings(userId: string): Promise<boolean> {
   return changed;
 }
 
-export async function synchronizeUserData(userId: string, installationId: string): Promise<{ failures: string[] }> {
+async function synchronizeInternal(
+  userId: string,
+  installationId: string,
+): Promise<{ failures: string[] }> {
   const failures = await pushOutbox(userId, installationId);
   const dataChanged = await pullData(userId);
   const settingsChanged = await pullSettings(userId);
@@ -635,6 +992,66 @@ export async function synchronizeUserData(userId: string, installationId: string
     window.dispatchEvent(new Event('roznamcha:data-changed'));
   }
   return { failures };
+}
+
+/* Item 46: one sync per user at a time. Overlapping triggers —
+   the 30-second loop, focus, reconnect, a queued write — join
+   the run already in flight instead of starting a second one,
+   and a Web Lock extends the same guarantee across tabs: a tab
+   that finds the lock held skips its run, because the tab
+   holding it is syncing the same shared IndexedDB. */
+const syncRunsInFlight = new Map<string, Promise<{ failures: string[] }>>();
+
+async function withSyncLock<T>(run: () => Promise<T>): Promise<T | null> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  if (!locks?.request) return run();
+  let result: T | null = null;
+  let acquired = false;
+  await locks.request('roznamcha-sync', { ifAvailable: true }, async (lock) => {
+    if (!lock) return;
+    acquired = true;
+    result = await run();
+  });
+  return acquired ? result : null;
+}
+
+export async function synchronizeUserData(
+  userId: string,
+  installationId: string,
+): Promise<{ failures: string[] }> {
+  const inFlight = syncRunsInFlight.get(userId);
+  if (inFlight) {
+    syncMetrics.duplicatesPrevented += 1;
+    persistSyncMetrics();
+    return inFlight;
+  }
+  const startedAt = Date.now();
+  const fetchedBefore = syncMetrics.recordsFetched;
+  const run = (async () => {
+    try {
+      const result = await withSyncLock(() => synchronizeInternal(userId, installationId));
+      if (result === null) {
+        syncMetrics.duplicatesPrevented += 1;
+        return { failures: [] as string[] };
+      }
+      if (result.failures.length > 0) syncMetrics.failedSyncRuns += 1;
+      return result;
+    } catch (error) {
+      syncMetrics.failedSyncRuns += 1;
+      throw error;
+    } finally {
+      syncMetrics.lastRunAt = new Date().toISOString();
+      syncMetrics.lastRunDurationMs = Date.now() - startedAt;
+      syncMetrics.lastRunFetched = syncMetrics.recordsFetched - fetchedBefore;
+      persistSyncMetrics();
+    }
+  })();
+  syncRunsInFlight.set(userId, run);
+  try {
+    return await run;
+  } finally {
+    syncRunsInFlight.delete(userId);
+  }
 }
 
 export async function getSyncConflicts(userId: string): Promise<SyncConflict[]> {
@@ -664,19 +1081,19 @@ async function fetchCloudRecord(
   const supabase = getSupabaseClient();
   switch (store) {
     case 'entries': {
-      const { data, error } = await supabase.from('journal_entries').select('*')
+      const { data, error } = await supabase.from('journal_entries').select(STORE_COLUMNS.entries)
         .eq('user_id', userId).eq('id', cloudId).maybeSingle();
       if (error) throw error;
       return data;
     }
     case 'customers': {
-      const { data, error } = await supabase.from('customers').select('*')
+      const { data, error } = await supabase.from('customers').select(STORE_COLUMNS.customers)
         .eq('user_id', userId).eq('id', cloudId).maybeSingle();
       if (error) throw error;
       return data;
     }
     case 'expenses': {
-      const { data, error } = await supabase.from('expenses').select('*')
+      const { data, error } = await supabase.from('expenses').select(STORE_COLUMNS.expenses)
         .eq('user_id', userId).eq('id', cloudId).maybeSingle();
       if (error) throw error;
       return data;
@@ -736,7 +1153,7 @@ export async function resolveSyncConflict(
     }
 
     const { data: remoteSettings, error: remoteError } = await getSupabaseClient()
-      .from('user_settings').select('*')
+      .from('user_settings').select(SETTINGS_COLUMNS)
       .eq('user_id', userId).eq('key', conflict.settingKey);
     if (remoteError) throw remoteError;
     const remoteSetting = remoteSettings.find((setting) =>
