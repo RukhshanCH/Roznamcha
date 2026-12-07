@@ -21,6 +21,8 @@ export default function EntryFormModalEx() {
     const [, setMessage] = useAtom(alertMessageAtom);
     const [, setAlert] = useAtom(alertAtom);
     const [busy, setBusy] = useState(false);
+    /* Item 51: inline validation error (see EntryFormModal). */
+    const [formError, setFormError] = useState('');
 
     useEffect(() => {
         if (editingEntry) {
@@ -41,6 +43,7 @@ export default function EntryFormModalEx() {
     const handleClose = () => {
         setIsOpen(false);
         setEditingEntry(null);
+        setFormError('');
     };
 
     useEffect(() => {
@@ -59,11 +62,23 @@ export default function EntryFormModalEx() {
 
     const handleChange = (field: string, value: string) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
+        if (formError) setFormError('');
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (busy) return;
+        /* Item 51: validate on submit, error inside the modal. */
+        if (!formData.name.trim()) {
+            setFormError('نام درج کرنا ضروری ہے۔');
+            document.getElementById('nameEx')?.focus();
+            return;
+        }
+        if (!(parseAmountInput(formData.amount) > 0)) {
+            setFormError('براہ کرم درست رقم درج کریں۔');
+            document.getElementById('amountEx')?.focus();
+            return;
+        }
         setBusy(true);
 
         const entryData = {
@@ -144,7 +159,7 @@ export default function EntryFormModalEx() {
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={handleSubmit} noValidate>
                     <div className="form-group">
                         <label htmlFor="nameEx" className="form-label">نام</label>
                         <div className="input-icon-wrap"><User size={18} /><input
@@ -156,7 +171,6 @@ export default function EntryFormModalEx() {
                             onChange={(e) => handleChange('name', e.target.value)}
                             placeholder="گاہک کا نام"
                             autoFocus
-                            required
                         /></div>
                     </div>
 
@@ -183,9 +197,10 @@ export default function EntryFormModalEx() {
                             value={formData.amount}
                             onChange={(e) => handleChange('amount', e.target.value)}
                             placeholder="رقم درج کریں"
-                            required
                         /></div>
                     </div>
+
+                    {formError && <p role="alert" className="form-error">{formError}</p>}
 
                     <div className="form-actions">
                         <button type="button" className="btn btn-secondary" onClick={handleClose} aria-label="Cancel">

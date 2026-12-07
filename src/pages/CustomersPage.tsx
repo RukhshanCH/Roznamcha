@@ -29,8 +29,13 @@ export default function CustomersPage() {
   // Load data
   useEffect(() => {
     const loadData = async () => {
-      const allData = await getCustomers();
-      setCustomers(allData);
+      setLoading(true);
+      try {
+        const allData = await getCustomers();
+        setCustomers(allData);
+      } finally {
+        setLoading(false);
+      }
     };
     void loadData();
     window.addEventListener('roznamcha:data-changed', loadData);
@@ -43,6 +48,8 @@ export default function CustomersPage() {
   };
 
   const [pdfBusy, setPdfBusy] = useState(false);
+  /* Item 51: table loader state — true until a load lands. */
+  const [loading, setLoading] = useState(true);
 
   const downloadPDF = async () => {
     if (!pdfRef.current) return;
@@ -240,7 +247,7 @@ export default function CustomersPage() {
       </div>
 
       {/* Transaction Table */}
-      <TransactionTableCs transactions={filteredTransactions} ref={pdfRef} pageName={"گاہک"} />
+      <TransactionTableCs transactions={filteredTransactions} ref={pdfRef} pageName={"گاہک"} loading={loading} />
 
       {/* Entry Form Modal */}
       <EntryFormModalCs />

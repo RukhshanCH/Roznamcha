@@ -32,10 +32,11 @@ export default function EntryFormModal({ isRemaining }: Props) {
   const [, setType] = useAtom(alertTypeAtom);
   const [, setMessage] = useAtom(alertMessageAtom);
   const [busy, setBusy] = useState(false);
-
-  const isDisabled = remainingPlusValue
-    ? !(parseAmountInput(formData.remainingPlus) > 0 && parseAmountInput(formData.remainingPlus) <= (editingEntry?.remaining ?? 0))
-    : !formData.name || parseAmountInput(formData.total) < 0 || parseAmountInput(formData.advance) < 0 || parseAmountInput(formData.advance) > parseAmountInput(formData.total);
+  /* Item 51: inline validation error. The submit button is NOT
+     disabled for an invalid form any more (a grey button never
+     said why); it stays enabled, and clicking it shows the
+     reason here. It is disabled only while a save is running. */
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     if (editingEntry) {
@@ -68,6 +69,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
   const handleClose = () => {
     setIsOpen(false);
     setEditingEntry(null);
+    setFormError('');
   };
 
   useEffect(() => {
@@ -86,16 +88,48 @@ export default function EntryFormModal({ isRemaining }: Props) {
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    if (formError) setFormError('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    setBusy(true);
 
     const total = parseAmountInput(formData.total);
     const advance = parseAmountInput(formData.advance);
     const remainingPlus = parseAmountInput(formData.remainingPlus);
+
+    /* Item 51: validate on submit and say what is wrong,
+       inside the modal, focusing the field at fault. */
+    let validationError = '';
+    let invalidField: string | null = null;
+    if (remainingPlusValue) {
+      if (!(remainingPlus > 0)) {
+        validationError = 'براہ کرم ادائیگی کی رقم درج کریں۔';
+        invalidField = 'remainingPlus';
+      } else if (remainingPlus > (editingEntry?.remaining ?? 0)) {
+        validationError = 'ادائیگی کی رقم بقیہ رقم سے زیادہ نہیں ہو سکتی۔';
+        invalidField = 'remainingPlus';
+      }
+    } else if (!formData.name.trim()) {
+      validationError = 'نام درج کرنا ضروری ہے۔';
+      invalidField = 'name';
+    } else if (total < 0) {
+      validationError = 'کل رقم منفی نہیں ہو سکتی۔';
+      invalidField = 'total';
+    } else if (advance < 0) {
+      validationError = 'پیشگی رقم منفی نہیں ہو سکتی۔';
+      invalidField = 'advance';
+    } else if (advance > total) {
+      validationError = 'پیشگی رقم کل رقم سے زیادہ نہیں ہو سکتی۔';
+      invalidField = 'advance';
+    }
+    if (validationError) {
+      setFormError(validationError);
+      if (invalidField) document.getElementById(invalidField)?.focus();
+      return;
+    }
+    setBusy(true);
     const entryData = {
       name: formData.name,
       mobileNumber: formData.mobileNumber,
@@ -234,7 +268,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           {!remainingPlusValue ? (
             <>
               <div className="form-group">
@@ -248,7 +282,6 @@ export default function EntryFormModal({ isRemaining }: Props) {
                   onChange={(e) => handleChange('name', e.target.value)}
                   placeholder="گاہک کا نام"
                   autoFocus
-                  required
                 /></div>
               </div>
 
@@ -261,7 +294,6 @@ export default function EntryFormModal({ isRemaining }: Props) {
                   aria-label="Customer Mobile Number"
                   id="mobileNumber"
                   className="form-input"
-                  pattern="[0-9]{4}-[0-9]{7}"
                   value={formData.mobileNumber}
                   onChange={(e) => handleChange('mobileNumber', e.target.value)}
                   placeholder="0300-1234567"
@@ -396,12 +428,14 @@ export default function EntryFormModal({ isRemaining }: Props) {
             </div>
           </div>
 
+          {formError && <p role="alert" className="form-error">{formError}</p>}
+
           <div className="form-actions">
             <button type="button" className="btn btn-secondary" onClick={handleClose} aria-label="Cancel">
               <RotateCcw size={16} />
 <span className="urdu-btn-text">منسوخ</span>
             </button>
-            <button disabled={isDisabled || busy} data-loading={busy || undefined} type="submit" className={`btn ${isDisabled ? 'btn-disabled' : 'btn-primary'}`} aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
+            <button disabled={busy} data-loading={busy || undefined} type="submit" className="btn btn-primary" aria-label={editingEntry ? 'Save Changes' : 'Add Entry'}>
               <Save size={16} />
               <span className="urdu-btn-text">{editingEntry ? 'محفوظ کریں' : 'شامل کریں'}</span>
             </button>

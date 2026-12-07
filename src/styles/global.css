@@ -1046,7 +1046,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .summary-card.gold .card-value {
-  color: #D97706;
+  /* Item 51: #D97706 measured 2.95:1 on the gold tint —
+     deepened one step so the value clears the large-text bar. */
+  color: #B45309;
 }
 
 .summary-card.white .card-value {
@@ -1167,6 +1169,37 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Item 51: centred in-table loading indicator, shown while a
+   list is loading and has no rows yet (never alongside the
+   empty state, which would flash a false "no records"). */
+.table-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.table-loader-spinner {
+  color: var(--accent-blue);
+  animation: roz-spin 0.9s linear infinite;
+}
+
+/* Item 51: inline form error inside the entry modals — shown
+   when the (always enabled) submit button is clicked with an
+   invalid form, replacing the old disabled-button silence. */
+.form-error {
+  background: #FEF2F2;
+  color: #DC2626;
+  border: 1px solid #FECACA;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  margin: 0 0 14px;
 }
 
 .data-table th {
@@ -2240,6 +2273,26 @@ button[data-loading="true"]::after {
 :root[data-theme="dark"] .summary-card.orange { background: #38260F; }
 :root[data-theme="dark"] .summary-card.white { background: var(--bg-card); }
 
+/* Item 51 (readability audit): the value colours were still the
+   light-theme ones on these deep tints — measured at 2.2–2.6:1
+   against them. Brightened to clear 4.5:1 on every tint. */
+:root[data-theme="dark"] .summary-card.blue .card-value { color: #6FA8FF; }
+:root[data-theme="dark"] .summary-card.green .card-value { color: #34D399; }
+:root[data-theme="dark"] .summary-card.gold .card-value { color: #FBBF24; }
+:root[data-theme="dark"] .summary-card.red .card-value { color: #F87171; }
+:root[data-theme="dark"] .summary-card.purple .card-value { color: #A78BFA; }
+:root[data-theme="dark"] .summary-card.teal .card-value { color: #2DD4BF; }
+:root[data-theme="dark"] .summary-card.orange .card-value { color: #FB923C; }
+:root[data-theme="dark"] .summary-card.teal .card-icon-wrapper svg { color: #2DD4BF; }
+:root[data-theme="dark"] .summary-card.orange .card-icon-wrapper svg { color: #FB923C; }
+
+/* Item 51: white on the light-theme emerald (#10B981) measured
+   2.54:1 — the New Entry label is hard to read on it. Dark mode
+   deepens the green so the label clears 4.5:1; the light theme
+   keeps the reference colour. */
+:root[data-theme="dark"] .add-entry-btn { background: #047857; }
+:root[data-theme="dark"] .add-entry-btn:hover { background: #065F46; }
+
 :root[data-theme="dark"] .summary-card::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 40' preserveAspectRatio='none'%3E%3Cpath d='M0,22 C60,8 120,34 180,24 C230,16 270,22 300,14 L300,40 L0,40 Z' fill='%23FFFFFF' fill-opacity='0.05'/%3E%3C/svg%3E");
 }
@@ -2469,6 +2522,12 @@ button[data-loading="true"]::after {
 :root[data-theme="dark"] .auth-error {
   background: #3E1E26;
   color: #F87171;
+}
+
+:root[data-theme="dark"] .form-error {
+  background: #3E1E26;
+  color: #F87171;
+  border-color: rgba(248, 113, 113, 0.35);
 }
 
 :root[data-theme="dark"] .migration-card [role="alert"] {

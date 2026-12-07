@@ -19,6 +19,8 @@ export default function EntryFormModalCs() {
     const [, setMessage] = useAtom(alertMessageAtom);
     const [, setAlert] = useAtom(alertAtom);
     const [busy, setBusy] = useState(false);
+    /* Item 51: inline validation error (see EntryFormModal). */
+    const [formError, setFormError] = useState('');
 
     useEffect(() => {
         if (editingEntry) {
@@ -37,6 +39,7 @@ export default function EntryFormModalCs() {
     const handleClose = () => {
         setIsOpen(false);
         setEditingEntry(null);
+        setFormError('');
     };
 
     useEffect(() => {
@@ -55,11 +58,18 @@ export default function EntryFormModalCs() {
 
     const handleChange = (field: string, value: string) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
+        if (formError) setFormError('');
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (busy) return;
+        /* Item 51: validate on submit, error inside the modal. */
+        if (!formData.name.trim()) {
+            setFormError('نام درج کرنا ضروری ہے۔');
+            document.getElementById('nameCs')?.focus();
+            return;
+        }
         setBusy(true);
 
         const entryData = {
@@ -137,7 +147,7 @@ export default function EntryFormModalCs() {
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={handleSubmit} noValidate>
                     <div className="form-group">
                         <label htmlFor="nameCs" className="form-label">نام</label>
                         <div className="input-icon-wrap"><User size={18} /><input
@@ -149,7 +159,6 @@ export default function EntryFormModalCs() {
                             onChange={(e) => handleChange('name', e.target.value)}
                             placeholder="گاہک کا نام"
                             autoFocus
-                            required
                         /></div>
                     </div>
 
@@ -158,7 +167,6 @@ export default function EntryFormModalCs() {
                         <div className="input-icon-wrap"><Phone size={18} /><input
                             type="tel"
                             aria-label="Customer Mobile Number"
-                            pattern="[0-9]{4}-[0-9]{7}"
                             id="mobileNumberCs"
                             className="form-input"
                             value={formData.mobileNumber}
@@ -166,6 +174,8 @@ export default function EntryFormModalCs() {
                             placeholder="0300-1234567"
                         /></div>
                     </div>
+
+                    {formError && <p role="alert" className="form-error">{formError}</p>}
 
                     <div className="form-actions">
                         <button type="button" className="btn btn-secondary" onClick={handleClose} aria-label="Cancel">

@@ -30,8 +30,13 @@ export default function Remainings() {
     // Load data
     useEffect(() => {
         const loadData = async () => {
-            const allData = await getAllEntries();
-            setEntries(allData);
+            setLoading(true);
+            try {
+                const allData = await getAllEntries();
+                setEntries(allData);
+            } finally {
+                setLoading(false);
+            }
         };
         void loadData();
         window.addEventListener('roznamcha:data-changed', loadData);
@@ -43,6 +48,8 @@ export default function Remainings() {
     }, []);
 
     const [pdfBusy, setPdfBusy] = useState(false);
+    /* Item 51: table loader state — true until a load lands. */
+    const [loading, setLoading] = useState(true);
 
     const downloadPDF = async () => {
         if (!pdfRef.current) return;
@@ -243,7 +250,7 @@ export default function Remainings() {
             </div>
 
             {/* Transaction Table */}
-            <TransactionTable ref={pdfRef} transactions={filteredRemainings} pageName={"بقیہ جات"} isRemaining={true} />
+            <TransactionTable ref={pdfRef} transactions={filteredRemainings} pageName={"بقیہ جات"} isRemaining={true} loading={loading} />
 
             {/* Entry Form Modal */}
             <EntryFormModal isRemaining={true} />

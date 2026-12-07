@@ -40,6 +40,10 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
   const [preview, setPreview] = useState<MigrationPreview | null>(null);
   const [progress, setProgress] = useState<MigrationProgress | null>(null);
   const [confirmedUserId, setConfirmedUserId] = useState<string | null>(null);
+  /* Item 51: the Migrate button is no longer disabled until the
+     box is ticked (a grey button never said why); clicking it
+     unticked shows this hint instead. */
+  const [confirmHint, setConfirmHint] = useState(false);
   const [settingConflict, setSettingConflict] = useState<MigrationSettingConflictError | null>(null);
   const [settingResolutions, setSettingResolutions] = useState<
     Record<string, {
@@ -270,11 +274,28 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
               <input
                 type="checkbox"
                 checked={confirmedUserId === userId}
-                onChange={(event) => setConfirmedUserId(event.target.checked ? userId ?? null : null)}
+                onChange={(event) => {
+                  setConfirmedUserId(event.target.checked ? userId ?? null : null);
+                  if (event.target.checked) setConfirmHint(false);
+                }}
               />
               I confirm these local records belong to me and may be linked to this account.
             </label>
-            <button type="button" disabled={confirmedUserId !== userId} onClick={beginMigration}>
+            {confirmHint && (
+              <p role="alert" className="migration-confirm-hint">
+                Please tick the confirmation box above first — it confirms these records belong to you.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (confirmedUserId !== userId) {
+                  setConfirmHint(true);
+                  return;
+                }
+                void beginMigration();
+              }}
+            >
               Migrate and verify data
             </button>
             <button type="button" className="migration-secondary" onClick={signOut}>
@@ -358,8 +379,14 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
                           />
                           <button
                             type="button"
-                            disabled={!dateValues[key]}
-                            onClick={() => void saveDateCorrection(issue)}
+                            onClick={() => {
+                              /* Item 51: explain instead of disabling. */
+                              if (!dateValues[key]) {
+                                setDateRepairError('Please choose the correct date for this record first.');
+                                return;
+                              }
+                              void saveDateCorrection(issue);
+                            }}
                           >
                             Save this date
                           </button>

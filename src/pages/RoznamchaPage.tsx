@@ -22,6 +22,8 @@ export default function RoznamchaPage() {
   const [, setIsModalOpen] = useAtom(isModalOpenAtom);
   const [, setEditingEntry] = useAtom(editingEntryAtom);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  /* Item 51: table loader state — true until a load lands. */
+  const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useAtom(showAllAtom);
   const [, setRemainigPlus] = useAtom(remainingPlusAtom);
   const search = useAtomValue(searchAtom);
@@ -90,11 +92,16 @@ export default function RoznamchaPage() {
 
   useEffect(() => {
     const loadEntries = async () => {
-      if (search.trim() !== "") {
-        setEntries(await getAllEntries());
-        return;
+      setLoading(true);
+      try {
+        if (search.trim() !== "") {
+          setEntries(await getAllEntries());
+          return;
+        }
+        await refreshEntries();
+      } finally {
+        setLoading(false);
       }
-      await refreshEntries();
     };
     loadEntries();
     window.addEventListener('roznamcha:data-changed', loadEntries);
@@ -483,7 +490,7 @@ export default function RoznamchaPage() {
           </div>
         </div>
 
-        <TransactionTable transactions={filteredTransactions} pageName={"روزنامچہ"} isRemaining={false} />
+        <TransactionTable transactions={filteredTransactions} pageName={"روزنامچہ"} isRemaining={false} loading={loading} />
         <Suspense fallback={null}>
           <EntryFormModal isRemaining={false} />
         </Suspense>

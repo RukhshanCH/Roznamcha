@@ -41,12 +41,17 @@ export default function ExpensesPage() {
   // Load data
   useEffect(() => {
     const loadEntries = async () => {
-      if (search.trim() !== "") {
-        setExpenses(await getExpenses());
-        return;
-      }
+      setLoading(true);
+      try {
+        if (search.trim() !== "") {
+          setExpenses(await getExpenses());
+          return;
+        }
 
-      await refreshEntries();
+        await refreshEntries();
+      } finally {
+        setLoading(false);
+      }
     };
 
     loadEntries();
@@ -82,6 +87,8 @@ export default function ExpensesPage() {
 
 
   const [pdfBusy, setPdfBusy] = useState(false);
+  /* Item 51: table loader state — true until a load lands. */
+  const [loading, setLoading] = useState(true);
 
   const downloadPDF = async () => {
     if (!pdfRef.current) return;
@@ -306,7 +313,7 @@ export default function ExpensesPage() {
       </div>
 
       {/* Transaction Table */}
-      <TransactionTableEx transactions={filteredTransactions} ref={pdfRef} pageName={"اخراجات"} />
+      <TransactionTableEx transactions={filteredTransactions} ref={pdfRef} pageName={"اخراجات"} loading={loading} />
 
       {/* Entry Form Modal */}
       <EntryFormModalEx />

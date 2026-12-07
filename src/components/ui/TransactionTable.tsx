@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from 'jotai';
-import { Pencil, Trash2, ClipboardList } from 'lucide-react';
+import { Pencil, Trash2, ClipboardList, LoaderCircle } from 'lucide-react';
 import { entriesAtom, editingEntryAtom, isModalOpenAtom, remainingPlusAtom, searchAtom, showAllAtom, showModalAtom } from '@/store/atoms';
 import type { JournalEntry } from '@/types';
 import { useMemo } from 'react';
@@ -11,11 +11,15 @@ import Pagination from '@/components/ui/TablePagination';
 interface Props {
   transactions: JournalEntry[];
   pageName: String;
-  isRemaining: Boolean
+  isRemaining: Boolean;
+  /* Item 51: while the owning page is loading and there are no
+     rows yet, the body shows a centred loader instead of the
+     empty state. */
+  loading?: boolean;
 }
 
 const TransactionTable = forwardRef<HTMLTableElement, Props>(
-  ({ transactions, pageName, isRemaining }, _ref) => {
+  ({ transactions, pageName, isRemaining, loading }, _ref) => {
     const [entries] = useAtom(entriesAtom);
     const [, setEditingEntry] = useAtom(editingEntryAtom);
     const [, setIsModalOpen] = useAtom(isModalOpenAtom);
@@ -208,7 +212,15 @@ const TransactionTable = forwardRef<HTMLTableElement, Props>(
               </tr>
             ))}
 
-            {entries.length === 0 && (
+            {loading && entries.length === 0 && (
+              <tr>
+                <td colSpan={10} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
+                  <div className="table-loader"><LoaderCircle className="table-loader-spinner" size={30} /><span>لوڈ ہو رہا ہے...</span></div>
+                </td>
+              </tr>
+            )}
+
+            {!loading && entries.length === 0 && (
               <tr>
                 <td colSpan={10} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
                   <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={22} /></span><span>کوئی اندراج نہیں۔ نیا اندراج شامل کرنے کے لیے "نیا اندراج" بٹن دبائیں۔</span></div>

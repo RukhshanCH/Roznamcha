@@ -105,6 +105,14 @@
   accent-color: var(--accent-blue);
 }
 
+/* Item 51: shown when Migrate is clicked before the
+   confirmation box is ticked. */
+.migration-confirm-hint {
+  color: #DC2626;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
 .migration-card button {
   min-height: 42px;
   padding: 10px 16px;

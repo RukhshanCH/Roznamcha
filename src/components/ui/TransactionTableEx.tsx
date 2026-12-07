@@ -1,5 +1,5 @@
 import { useAtom, useAtomValue } from 'jotai';
-import { Pencil, Trash2, ClipboardList } from 'lucide-react';
+import { Pencil, Trash2, ClipboardList, LoaderCircle } from 'lucide-react';
 import { expensesAtom, editingEntryAtomEx, isModalOpenAtomEx, searchAtom, showModalAtom } from '@/store/atoms';
 import type { ExpensesEntry } from '@/types';
 import { forwardRef, useMemo } from "react";
@@ -9,9 +9,11 @@ import Pagination from "@/components/ui/TablePagination";
 interface Props {
     transactions: ExpensesEntry[];
     pageName: String;
+    /* Item 51: centred loader while the page loads with no rows yet. */
+    loading?: boolean;
 }
 
-const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, pageName }, ref) => {
+const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, pageName, loading }, ref) => {
     const [entries] = useAtom(expensesAtom);
     const [, setEditingEntry] = useAtom(editingEntryAtomEx);
     const [, setIsModalOpen] = useAtom(isModalOpenAtomEx);
@@ -121,7 +123,15 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
                         </tr>
                     ))}
 
-                    {entries.length === 0 && (
+                    {loading && entries.length === 0 && (
+                        <tr>
+                            <td colSpan={11} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
+                                <div className="table-loader"><LoaderCircle className="table-loader-spinner" size={30} /><span>لوڈ ہو رہا ہے...</span></div>
+                            </td>
+                        </tr>
+                    )}
+
+                    {!loading && entries.length === 0 && (
                         <tr>
                             <td colSpan={11} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
                                 <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={22} /></span><span>کوئی اندراج نہیں۔ نیا اندراج شامل کرنے کے لیے "نیا اندراج" بٹن دبائیں۔</span></div>

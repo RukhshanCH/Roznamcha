@@ -5,7 +5,7 @@ import { usePaginatedList } from "@/lib/pagination";
 import Pagination from "@/components/ui/TablePagination";
 import { getTrashEntries, restoreEntry, permanentlyDeleteEntry, getTrashEntriesCs, getTrashEntriesEx, restoreEntryEx, restoreEntryCs, permanentlyDeleteEntryEx, permanentlyDeleteEntryCs } from '@/db/trash';
 import type { CustomerEntry, ExpensesEntry, JournalEntry, TrashItem } from "@/types";
-import { RotateCcw, Undo2, ClipboardList, Trash2 } from "lucide-react";
+import { RotateCcw, Undo2, ClipboardList, Trash2, LoaderCircle } from "lucide-react";
 import Modal from './Modal';
 
 export default function TransactionTableTr() {
@@ -18,17 +18,23 @@ export default function TransactionTableTr() {
     const [, setAlert] = useAtom(alertAtom);
     const [, setType] = useAtom(alertTypeAtom);
     const [, setMessage] = useAtom(alertMessageAtom);
+    /* Item 51: centred loader until the first trash load lands. */
+    const [loading, setLoading] = useState(true);
 
     const loadTrash = async () => {
-        const [data, dataCs, dataEx] = await Promise.all([
-            getTrashEntries(),
-            getTrashEntriesCs(),
-            getTrashEntriesEx(),
-        ]);
+        try {
+            const [data, dataCs, dataEx] = await Promise.all([
+                getTrashEntries(),
+                getTrashEntriesCs(),
+                getTrashEntriesEx(),
+            ]);
 
-        setEntries(data);
-        setEntriesCs(dataCs);
-        setEntriesEx(dataEx);
+            setEntries(data);
+            setEntriesCs(dataCs);
+            setEntriesEx(dataEx);
+        } finally {
+            setLoading(false);
+        }
     };
 
     useEffect(() => {
@@ -214,7 +220,11 @@ export default function TransactionTableTr() {
                     {allTrash.length === 0 ? (
                         <tr>
                             <td colSpan={8} className="empty-state-cell" style={{ padding: '40px', textAlign: 'center' }}>
-                                <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={22} /></span><span>ری سائیکل بن خالی ہے۔</span></div>
+                                {loading ? (
+                                    <div className="table-loader"><LoaderCircle className="table-loader-spinner" size={30} /><span>لوڈ ہو رہا ہے...</span></div>
+                                ) : (
+                                    <div className="empty-state"><span className="empty-state-icon"><ClipboardList size={22} /></span><span>ری سائیکل بن خالی ہے۔</span></div>
+                                )}
                             </td>
                         </tr>
                     ) : (
