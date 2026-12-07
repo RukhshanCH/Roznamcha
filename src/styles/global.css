@@ -548,6 +548,10 @@ span.sidebar-company-avatar {
 }
 
 .header-right input::placeholder {
+  /* Item 53: an explicit colour — the browser default grey
+     measured 3.4:1 on the dark search pill. The token resolves
+     per theme (#4B5563 light / #9FADC6 dark). */
+  color: var(--text-secondary);
   opacity: 0;
   transition: opacity 0.25s ease;
 }
@@ -2359,6 +2363,13 @@ button[data-loading="true"]::after {
 :root[data-theme="dark"] .dashboard-tab {
   background: #232F47;
   color: var(--text-secondary);
+}
+
+/* Item 53: the invoice PAGE backdrop follows the theme. The
+   invoice paper itself (.invoice-container) stays white — it
+   is the printable document and the PDF capture source. */
+:root[data-theme="dark"] .invoice-wrapper {
+  background-color: var(--bg-primary);
 }
 
 /* Auth + migration screens. */

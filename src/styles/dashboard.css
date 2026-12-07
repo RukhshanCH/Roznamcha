@@ -62,6 +62,14 @@
   color: white;
 }
 
+/* Item 53: the tab is flex-centred with line-height 1, so its
+   label already sits centred — the global .urdu-btn-text -5px
+   compensation (calibrated for plain buttons) pushed it 5px
+   high. Neutralise it here. */
+.dashboard-tab .urdu-btn-text {
+  transform: none;
+}
+
 .dashboard-container {
   display: flex;
   flex-direction: column;
