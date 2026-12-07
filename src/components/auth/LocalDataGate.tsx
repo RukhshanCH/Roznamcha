@@ -19,6 +19,7 @@ import {
   type MigrationProgress,
 } from '@/db/localMigration';
 import { setActiveSyncContext, setActiveSyncUser } from '@/db/syncContext';
+import { formatSettingValue, settingDisplayName } from '@/lib/settingDisplay';
 import '@/styles/migration.css';
 
 type GateState = 'loading' | 'confirm' | 'migrating' | 'setting-conflict' | 'date-repair' | 'ready' | 'blocked' | 'error';
@@ -303,13 +304,13 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
           <>
             <h1>Resolve a settings conflict</h1>
             <p>
-              The cloud already has a different value for <strong>{settingConflict.settingKey}</strong>.
+              The cloud already has a different value for <strong>{settingDisplayName(settingConflict.settingKey)}</strong>.
               Choose which value should be used across your devices. Choosing the local value replaces
               the current cloud value for this setting; choosing the cloud value keeps the existing
               cloud value and uses it on this device.
             </p>
-            <p>Local value: <code>{JSON.stringify(settingConflict.localValue)}</code></p>
-            <p>Cloud value: <code>{JSON.stringify(settingConflict.cloudValue)}</code></p>
+            <p>On this device: <code>{formatSettingValue(settingConflict.settingKey, settingConflict.localValue)}</code></p>
+            <p>In the cloud: <code>{formatSettingValue(settingConflict.settingKey, settingConflict.cloudValue)}</code></p>
             <button type="button" onClick={() => void resolveSettingConflict('local')}>
               Use local value
             </button>

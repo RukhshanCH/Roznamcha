@@ -103,6 +103,7 @@ function sameJson(left: unknown, right: unknown): boolean {
 interface TestQuery extends PromiseLike<QueryResult> {
   select(columns?: string, options?: { count?: 'exact'; head?: boolean }): TestQuery;
   eq(column: string, value: unknown): TestQuery;
+  in(column: string, values: unknown[]): TestQuery;
   order(column: string, options?: { ascending?: boolean }): TestQuery;
   range(from: number, to: number): TestQuery;
   maybeSingle(): Promise<{ data: TestRow | null; error: TestError | null }>;
@@ -124,14 +125,16 @@ function createSupabaseMock() {
   let restoreAdvancedVersionRecord = false;
   const recordMigrationCalls: Array<{ store: string; localId: number }> = [];
 
-  function getRows(table: string, filters: Map<string, unknown>) {
+  function getRows(table: string, filters: Map<string, unknown>, inFilters?: Map<string, unknown[]>) {
     return (tables.get(table) ?? []).filter((row) =>
-      [...filters].every(([key, value]) => row[key] === value),
+      [...filters].every(([key, value]) => row[key] === value)
+      && [...(inFilters ?? [])].every(([key, values]) => values.includes(row[key])),
     );
   }
 
   function from(table: string): TestQuery {
     const filters = new Map<string, unknown>();
+    const inFilters = new Map<string, unknown[]>();
     let range: [number, number] | null = null;
     const builder: TestQuery = {
       select() {
@@ -139,6 +142,10 @@ function createSupabaseMock() {
       },
       eq(column, value) {
         filters.set(column, value);
+        return builder;
+      },
+      in(column, values) {
+        inFilters.set(column, values);
         return builder;
       },
       order() {
@@ -149,7 +156,7 @@ function createSupabaseMock() {
         return builder;
       },
       async maybeSingle() {
-        return { data: getRows(table, filters)[0] ?? null, error: null };
+        return { data: getRows(table, filters, inFilters)[0] ?? null, error: null };
       },
       async upsert(values, options) {
         const rows = tables.get(table) ?? [];
@@ -182,7 +189,7 @@ function createSupabaseMock() {
         return { error: null };
       },
       then(onfulfilled, onrejected) {
-        const rows = getRows(table, filters);
+        const rows = getRows(table, filters, inFilters);
         const rangedRows = range ? rows.slice(range[0], range[1] + 1) : rows;
         return Promise.resolve({ data: rangedRows, error: null }).then(onfulfilled, onrejected);
       },
@@ -1349,6 +1356,61 @@ describe('legacy IndexedDB migration', () => {
     });
     expect(retained.value).toBeNull();
     expect(retained.ownerUserId).toBeUndefined();
+    await clearLocalDatabase(db);
+  });
+
+  it('auto-resolves backup bookkeeping conflicts, newer timestamp wins (item 50)', async () => {
+    const mock = createSupabaseMock();
+    vi.mocked(getSupabaseClient).mockReturnValue(mock.client);
+    const { initDB } = await import('@/db/indexedDB');
+    const db = await initDB();
+    await clearLocalDatabase(db);
+
+    const canonical = '00000000-0000-0000-0000-000000000000';
+    mock.tables.set('user_settings', [
+      {
+        user_id: 'user-a', key: 'localStorage:lastBackup', value: '1690000000000',
+        source_installation_id: canonical, sync_version: 1, updated_at: new Date().toISOString(),
+      },
+      {
+        user_id: 'user-a', key: 'localStorage:backupFirstVisitSeen', value: '1750000000000',
+        source_installation_id: canonical, sync_version: 3, updated_at: new Date().toISOString(),
+      },
+    ]);
+
+    const seed = db.transaction('entries', 'readwrite');
+    const complete = transactionDone(seed);
+    seed.objectStore('entries').add({
+      serialNo: 1,
+      name: 'Ledger row',
+      mobileNumber: '03000000000',
+      total: 500,
+      advance: 100,
+      remaining: 400,
+      remainingPlus: 0,
+      note: '',
+      paymentMethod: 'cash',
+      date: '2024-01-02',
+      createdAt: Date.UTC(2024, 0, 2),
+      debtId: 'legacy-debt',
+    });
+    await complete;
+
+    const { getLocalMigrationState, migrateLegacyData } = await import('@/db/localMigration');
+    /* Local stamps come from this suite's localStorage stub:
+       lastBackup 1700000000000 is NEWER than the cloud's
+       1690000000000; backupFirstVisitSeen 1699000000000 is OLDER
+       than the cloud's 1750000000000. Without auto-resolution the
+       first differing key throws a MigrationSettingConflictError
+       and the migration stops to ask the user. */
+    await migrateLegacyData('user-a', true);
+
+    const cloudSettings = mock.tables.get('user_settings') ?? [];
+    expect(cloudSettings.find((row) => row.key === 'localStorage:lastBackup')?.value)
+      .toBe('1700000000000');
+    expect(cloudSettings.find((row) => row.key === 'localStorage:backupFirstVisitSeen')?.value)
+      .toBe('1750000000000');
+    expect((await getLocalMigrationState('user-a'))?.status).toBe('verified');
     await clearLocalDatabase(db);
   });
 });

@@ -1335,11 +1335,57 @@ export async function migrateLegacyData(
     await pushBatches(pendingExpenses.length, 'expenses', pendingExpenses, (batch) =>
       uploadMigratedRecords('expenses', batch, uploadedVersions), onProgress);
 
+    /* Item 50: the browser bookkeeping settings
+       (localStorage:lastBackup, localStorage:backupFirstVisitSeen)
+       are per-device timestamps for the monthly backup reminder,
+       not user data. Two devices always hold different stamps, so
+       the conflict screen asked the user to choose between raw
+       epoch numbers like "1785964506893" and "1785964438602" —
+       meaningless. When the cloud already holds a different stamp,
+       resolve it here automatically (the newer timestamp wins)
+       and never surface the question. A resolution the user
+       already chose is never overridden. The candidate row is
+       picked exactly as migrate_user_setting picks it (canonical
+       installation first, then newest), so the injected
+       resolution passes the RPC's own consistency checks. */
+    const effectiveResolutions: Record<string, MigrationSettingResolution> = { ...settingResolutions };
+    const bookkeepingSettings = migratableSettings.filter(
+      (record) => record.key.startsWith('localStorage:') && !(record.key in effectiveResolutions),
+    );
+    if (bookkeepingSettings.length > 0) {
+      const { data: cloudRows, error: cloudError } = await getSupabaseClient()
+        .from('user_settings')
+        .select('key,value,sync_version,source_installation_id,updated_at')
+        .eq('user_id', userId)
+        .in('key', bookkeepingSettings.map((record) => record.key));
+      if (cloudError) throw describeMigrationError(cloudError);
+      for (const record of bookkeepingSettings) {
+        const candidates = (cloudRows ?? []).filter((row) => row.key === record.key);
+        if (candidates.length === 0) continue;
+        const candidate = [...candidates].sort((a, b) => {
+          const aCanonical = a.source_installation_id === CLOUD_SETTINGS_INSTALLATION_ID ? 0 : 1;
+          const bCanonical = b.source_installation_id === CLOUD_SETTINGS_INSTALLATION_ID ? 0 : 1;
+          if (aCanonical !== bCanonical) return aCanonical - bCanonical;
+          return String(b.updated_at).localeCompare(String(a.updated_at));
+        })[0];
+        const localValue = settingValue(record);
+        if (canonicalJson(candidate.value as Json) === canonicalJson(localValue)) continue;
+        const localMs = Number(localValue);
+        const cloudMs = Number(candidate.value);
+        const localIsNewer = Number.isFinite(localMs) && Number.isFinite(cloudMs) && localMs > cloudMs;
+        effectiveResolutions[record.key] = {
+          choice: localIsNewer ? 'local' : 'cloud',
+          cloudVersion: candidate.sync_version,
+          cloudValue: candidate.value as Json,
+        };
+      }
+    }
+
     const migratedSettings = new Map<string, MigratedSetting>();
     await pushBatches(migratableSettings.length, 'settings', migratableSettings, async (batch) => {
       for (const record of batch) {
         const value = settingValue(record);
-        const resolution = settingResolutions[record.key];
+        const resolution = effectiveResolutions[record.key];
         const { data, error } = await rpcMigrationRetry<Array<{
           applied: boolean;
           value: Json | null;
