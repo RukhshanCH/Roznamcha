@@ -1293,3 +1293,77 @@ describe('legacy IndexedDB migration', () => {
     })).toBe(true);
   });
 });
+
+describe('migration server errors are shown, not swallowed (item 48)', () => {
+  beforeEach(() => {
+    const storage = new Map<string, string>([
+      ['lastBackup', '1700000000000'],
+      ['backupFirstVisitSeen', '1699000000000'],
+    ]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    });
+  });
+
+  it('describeMigrationError returns a plain Supabase error message', async () => {
+    const { describeMigrationError } = await import('@/db/localMigration');
+    expect(describeMigrationError(
+      { code: '42501', message: 'permission denied for table user_settings' },
+    )).toBe('permission denied for table user_settings');
+    expect(describeMigrationError(new Error('A real error.'))).toBe('A real error.');
+    expect(describeMigrationError({ code: '42501' })).toBe('Migration failed for an unknown reason.');
+    expect(describeMigrationError(null, 'Could not prepare the local data migration.'))
+      .toBe('Could not prepare the local data migration.');
+  });
+
+  it('a plain-object failure from migrate_user_setting rejects as an Error carrying the server words', async () => {
+    const mock = createSupabaseMock();
+    const client = mock.client as unknown as Record<string, unknown>;
+    const baseRpc = client.rpc as (
+      name: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ data: unknown; error: unknown }>;
+    client.rpc = async (name: string, args: Record<string, unknown>) => {
+      if (name === 'migrate_user_setting') {
+        return {
+          data: null,
+          error: { code: '42501', message: 'permission denied for table user_settings' },
+        };
+      }
+      return baseRpc(name, args);
+    };
+    vi.mocked(getSupabaseClient).mockReturnValue(mock.client);
+    const { initDB } = await import('@/db/indexedDB');
+    const db = await initDB();
+    await clearLocalDatabase(db);
+
+    const seed = db.transaction(['entries', 'settings'], 'readwrite');
+    const complete = transactionDone(seed);
+    seed.objectStore('entries').add({
+      serialNo: 1,
+      name: 'Entry',
+      mobileNumber: '',
+      total: 10,
+      advance: 0,
+      remaining: 10,
+      remainingPlus: 0,
+      note: '',
+      paymentMethod: 'cash',
+      date: '2024-01-02',
+      createdAt: Date.UTC(2024, 0, 2),
+    });
+    seed.objectStore('settings').put({ key: 'companyName', value: 'Roznamcha' });
+    await complete;
+
+    const { migrateLegacyData, getLocalMigrationState } = await import('@/db/localMigration');
+    const failure = await migrateLegacyData('user-a', true).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toBe('permission denied for table user_settings');
+    // The failure is also recorded with the server's words, not the generic fallback.
+    expect((await getLocalMigrationState('user-a'))?.error)
+      .toBe('permission denied for table user_settings');
+    await clearLocalDatabase(db);
+  });
+});

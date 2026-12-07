@@ -6,6 +6,7 @@ import { userAtom } from '@/store/atoms';
 import { initDB } from '@/db/indexedDB';
 import {
   completeEmptyMigration,
+  describeMigrationError,
   getMigrationPreview,
   getLocalMigrationState,
   getSyncInstallationId,
@@ -129,7 +130,7 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
           updateState(currentUserId, 'setting-conflict');
           return;
         }
-        setError(loadError instanceof Error ? loadError.message : 'Could not prepare the local data migration.');
+        setError(describeMigrationError(loadError, 'Could not prepare the local data migration.'));
         updateState(currentUserId, 'error');
       }
     }
@@ -162,7 +163,7 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
         setState('setting-conflict');
         return;
       }
-      setError(migrationError instanceof Error ? migrationError.message : 'Migration failed.');
+      setError(describeMigrationError(migrationError, 'Migration failed.'));
       setState('error');
     }
   }
@@ -211,7 +212,7 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
       });
       setDateRepairError('');
     } catch (repairError) {
-      setDateRepairError(repairError instanceof Error ? repairError.message : 'Could not save the corrected date.');
+      setDateRepairError(describeMigrationError(repairError, 'Could not save the corrected date.'));
     }
   }
 
@@ -219,7 +220,7 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
     try {
       await signOutUser();
     } catch (signOutError) {
-      setError(signOutError instanceof Error ? signOutError.message : 'Could not sign out.');
+      setError(describeMigrationError(signOutError, 'Could not sign out.'));
     }
   }
 

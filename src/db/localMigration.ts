@@ -114,6 +114,23 @@ export class MigrationDateValidationError extends Error {
   }
 }
 
+/* Supabase errors are plain objects, not Error instances, so
+   an instanceof check alone reduces every server failure to
+   a generic fallback and hides the actual cause (item 48:
+   device B's migration failed with only "Could not prepare
+   the local data migration." because migrate_user_setting's
+   "permission denied for table user_settings" was thrown raw
+   and swallowed by the gate). Same treatment as
+   describeSyncError in cloudSync.ts (item 39). */
+export function describeMigrationError(error: unknown, fallback = 'Migration failed for an unknown reason.'): string {
+  if (error instanceof Error) return error.message;
+  if (error !== null && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message: unknown }).message;
+    if (typeof message === 'string' && message.trim() !== '') return message;
+  }
+  return fallback;
+}
+
 function canonicalJson(value: Json): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value !== null && typeof value === 'object') {
@@ -813,7 +830,7 @@ async function uploadMigratedRecords(
       p_store: store,
       p_payload: row as Json,
     });
-    if (error) throw error;
+    if (error) throw new Error(describeMigrationError(error));
     const result = data?.[0];
     if (!result) throw new Error(`The server did not verify ${store} record ${row.local_id}.`);
     if (!result.applied) {
@@ -845,7 +862,7 @@ async function verifyStore(
         .eq('installation_id', installationId)
         .order('local_id')
         .range(offset, offset + pageSize - 1);
-      if (error) throw error;
+      if (error) throw new Error(describeMigrationError(error));
       result.push(...data);
       if (data.length < pageSize) break;
     }
@@ -857,7 +874,7 @@ async function verifyStore(
         .eq('installation_id', installationId)
         .order('local_id')
         .range(offset, offset + pageSize - 1);
-      if (error) throw error;
+      if (error) throw new Error(describeMigrationError(error));
       result.push(...data);
       if (data.length < pageSize) break;
     }
@@ -869,7 +886,7 @@ async function verifyStore(
         .eq('installation_id', installationId)
         .order('local_id')
         .range(offset, offset + pageSize - 1);
-      if (error) throw error;
+      if (error) throw new Error(describeMigrationError(error));
       result.push(...data);
       if (data.length < pageSize) break;
     }
@@ -1320,7 +1337,7 @@ export async function migrateLegacyData(
           p_expected_version: resolution?.cloudVersion ?? null,
           p_expected_cloud_value: resolution?.cloudValue ?? null,
         });
-        if (error) throw error;
+        if (error) throw new Error(describeMigrationError(error));
         const result = data?.[0];
         if (!result) throw new Error(`The server did not verify setting "${record.key}".`);
         if (!result.applied || result.conflict
@@ -1361,7 +1378,7 @@ export async function migrateLegacyData(
           p_invoice_date: invoiceDate,
           p_sequence: sequence,
         });
-        if (error) throw error;
+        if (error) throw new Error(describeMigrationError(error));
         if (typeof data !== 'number' || !Number.isSafeInteger(data) || data < sequence) {
           throw new Error('The server did not confirm a monotonic invoice counter migration.');
         }
@@ -1385,7 +1402,7 @@ export async function migrateLegacyData(
         .select('key,value,sync_version,updated_at')
         .eq('user_id', userId)
         .eq('source_installation_id', CLOUD_SETTINGS_INSTALLATION_ID);
-      if (error) throw error;
+      if (error) throw new Error(describeMigrationError(error));
       const remoteByKey = new Map(remoteSettings.map((record) => [record.key, record]));
       for (const [key, expected] of migratedSettings) {
         const remote = remoteByKey.get(key);
@@ -1419,7 +1436,7 @@ export async function migrateLegacyData(
           : {} as Json,
       },
     );
-    if (verificationError) throw verificationError;
+    if (verificationError) throw new Error(describeMigrationError(verificationError));
     const verification = verificationResults?.[0];
     if (!verification?.verified) {
       throw new Error('Atomic migration verification failed: cloud data changed or differs from local data.');
@@ -1441,7 +1458,7 @@ export async function migrateLegacyData(
     );
     onProgress?.({ stage: 'complete', store: 'all', completed: 1, total: 1 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Migration failed for an unknown reason.';
+    const message = describeMigrationError(error);
     try {
       await updateMigrationRun(installationId, 'failed', counts, message);
       await writeSettings(db, [{
@@ -1452,7 +1469,14 @@ export async function migrateLegacyData(
       const statusMessage = statusError instanceof Error ? statusError.message : 'Could not save migration status.';
       throw new Error(`${message} Migration status could not be saved: ${statusMessage}`);
     }
-    throw error;
+    /* Typed errors must reach the gate intact — it shows the
+       settings-conflict / date-repair screens from their type,
+       not their message. Every other failure now rethrows as a
+       real Error carrying the server's own words, so the gate's
+       instanceof check can no longer fall back to generic text. */
+    if (error instanceof MigrationSettingConflictError
+      || error instanceof MigrationDateValidationError) throw error;
+    throw new Error(message);
   }
 }
 
