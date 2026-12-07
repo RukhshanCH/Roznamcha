@@ -275,6 +275,13 @@ function createSupabaseMock() {
     if (name === 'migrate_user_setting') {
       const key = String(args.p_key);
       const localValue = args.p_value;
+      /* The real RPC raises on a null value or empty key
+         (20261119170000): "Setting migration identity or value
+         is invalid". Mirrored here so a client regression that
+         sends one fails the suite (item 49). */
+      if (localValue === null || key === '') {
+        return { data: null, error: { message: 'Setting migration identity or value is invalid' } };
+      }
       const canonicalInstallationId = '00000000-0000-0000-0000-000000000000';
       const rows = tables.get('user_settings') ?? [];
       const matching = rows.filter((row) => row.user_id === 'user-a' && row.key === key);
@@ -1291,6 +1298,58 @@ describe('legacy IndexedDB migration', () => {
       const cloud = mock.tables.get('journal_entries')?.find((remote) => remote.local_id === row.sourceLocalId);
       return row.cloudVersion === cloud?.sync_version;
     })).toBe(true);
+  });
+
+  it('migrates past a legacy null-valued setting instead of dead-ending (item 49)', async () => {
+    const mock = createSupabaseMock();
+    vi.mocked(getSupabaseClient).mockReturnValue(mock.client);
+    const { initDB } = await import('@/db/indexedDB');
+    const db = await initDB();
+    await clearLocalDatabase(db);
+
+    const seed = db.transaction(['entries', 'settings'], 'readwrite');
+    const complete = transactionDone(seed);
+    seed.objectStore('entries').add({
+      serialNo: 1,
+      name: 'Ledger row',
+      mobileNumber: '03000000000',
+      total: 500,
+      advance: 100,
+      remaining: 400,
+      remainingPlus: 0,
+      note: '',
+      paymentMethod: 'cash',
+      date: '2024-01-02',
+      createdAt: Date.UTC(2024, 0, 2),
+      debtId: 'legacy-debt',
+    });
+    seed.objectStore('settings').put({ key: 'companyName', value: 'Local business' });
+    /* The pre-cloud app stored profilePic: null when no company
+       logo was set. The mock's migrate_user_setting raises the
+       real RPC's "Setting migration identity or value is
+       invalid" on a null value, so this test fails if the null
+       record is ever sent. */
+    seed.objectStore('settings').put({ key: 'profilePic', value: null });
+    await complete;
+
+    const { getLocalMigrationState, migrateLegacyData } = await import('@/db/localMigration');
+    await migrateLegacyData('user-a', true);
+
+    const cloudSettings = mock.tables.get('user_settings') ?? [];
+    expect(cloudSettings.some((row) => row.key === 'companyName')).toBe(true);
+    expect(cloudSettings.some((row) => row.key === 'profilePic')).toBe(false);
+    expect((await getLocalMigrationState('user-a'))?.status).toBe('verified');
+
+    /* The null record itself is preserved locally, still unowned:
+       nothing was uploaded for it and nothing was deleted. */
+    const request = db.transaction('settings', 'readonly').objectStore('settings').get('profilePic');
+    const retained = await new Promise<TestRow>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result as TestRow);
+      request.onerror = () => reject(request.error);
+    });
+    expect(retained.value).toBeNull();
+    expect(retained.ownerUserId).toBeUndefined();
+    await clearLocalDatabase(db);
   });
 });
 

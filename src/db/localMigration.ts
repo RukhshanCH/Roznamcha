@@ -1255,10 +1255,26 @@ export async function migrateLegacyData(
     throw new Error('Local settings are already linked to a different account and were not migrated.');
   }
 
+  /* Item 49: a legacy setting stored with a null value means "no
+     value" — the pre-cloud app wrote profilePic: null when no
+     company logo was set, the same null that broke settings sync
+     in November. migrate_user_setting rejects a null value
+     outright ("Setting migration identity or value is invalid"),
+     which dead-ended a second device's whole migration after the
+     records had already uploaded. The sync layer's rule for null
+     is "no row", so there is nothing to upload: the record is
+     left out of the migration (counts, upload, verification and
+     finalize all use the filtered list) and stays in the local
+     database untouched and unowned. An empty key is excluded for
+     the same reason — the RPC rejects it with the same message. */
+  const migratableSettings = settings.filter(
+    (record) => typeof record.key === 'string' && record.key !== '' && settingValue(record) !== null,
+  );
+
   const dataCounts = Object.fromEntries(
     Object.entries(stores).map(([store, records]) => [store, records.length]),
   );
-  const counts = { ...dataCounts, settings: settings.length };
+  const counts = { ...dataCounts, settings: migratableSettings.length };
   const initialTransaction = db.transaction('settings', 'readwrite');
   const initialComplete = transactionResult(initialTransaction);
   initialTransaction.objectStore('settings').put({ key: PENDING_USER_KEY, value: userId });
@@ -1320,7 +1336,7 @@ export async function migrateLegacyData(
       uploadMigratedRecords('expenses', batch, uploadedVersions), onProgress);
 
     const migratedSettings = new Map<string, MigratedSetting>();
-    await pushBatches(settings.length, 'settings', settings, async (batch) => {
+    await pushBatches(migratableSettings.length, 'settings', migratableSettings, async (batch) => {
       for (const record of batch) {
         const value = settingValue(record);
         const resolution = settingResolutions[record.key];
@@ -1369,7 +1385,7 @@ export async function migrateLegacyData(
     }, onProgress);
 
     let migratedInvoiceCounter: { invoiceDate: string; sequence: number } | null = null;
-    const counter = settings.find((record) => record.key === 'invoiceCounter');
+    const counter = migratableSettings.find((record) => record.key === 'invoiceCounter');
     if (counter) {
       const invoiceDate = counterDate(counter.date);
       const sequence = numeric(counter.sequence, 'invoiceCounter.sequence');
@@ -1397,7 +1413,7 @@ export async function migrateLegacyData(
       customers: recordsWithVersions(customerRows, referencesByStore.customers, uploadedVersions.customers),
       expenses: recordsWithVersions(expenseRows, referencesByStore.expenses, uploadedVersions.expenses),
     };
-    if (settings.length > 0) {
+    if (migratableSettings.length > 0) {
       const { data: remoteSettings, error } = await getSupabaseClient().from('user_settings')
         .select('key,value,sync_version,updated_at')
         .eq('user_id', userId)
@@ -1452,7 +1468,7 @@ export async function migrateLegacyData(
       stores,
       verifiedReferences,
       normalizedDates,
-      settings,
+      migratableSettings,
       migratedSettings,
       beforeBrowserPostCommitCheck,
     );
