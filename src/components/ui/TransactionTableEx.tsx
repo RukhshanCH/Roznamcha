@@ -62,14 +62,6 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
 
     return (
         <div className="table-container">
-            <Pagination
-                className="pagination-top"
-                page={pagination.page}
-                totalPages={pagination.totalPages}
-                totalItems={pagination.totalItems}
-                pageSize={pagination.pageSize}
-                onPageChange={pagination.setPage}
-            />
             <table className="data-table" ref={ref}>
                 <thead>
                     <tr>
@@ -167,6 +159,7 @@ const TransactionTableEx = forwardRef<HTMLTableElement, Props>(({ transactions, 
                 totalItems={pagination.totalItems}
                 pageSize={pagination.pageSize}
                 onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
             />
         </div>
     );

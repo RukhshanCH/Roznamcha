@@ -1,6 +1,6 @@
-import type { MouseEvent } from 'react';
+import type { ChangeEvent, MouseEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { pageWindow } from '@/lib/pagination';
+import { PAGE_SIZE_OPTIONS } from '@/lib/pagination';
 
 interface Props {
   page: number;
@@ -8,38 +8,76 @@ interface Props {
   totalItems: number;
   pageSize: number;
   onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
   className?: string;
 }
 
-// Pager shown under a data table when the list spans more than one
-// page. The app is Urdu-first and right-to-left, so the pager is
-// RTL too: پچھلا (previous) on the right, page numbers ascending
-// right-to-left, اگلا (next) on the left, and the range reads
-// "51–75 از 200". The numbers are wrapped in <bdi> so the browser's
-// bidi algorithm can never flip them into "75–51".
-// Changing the page also scrolls the table back into view, aligned
-// to its first entry (under the sticky header).
-export default function Pagination({ page, totalPages, totalItems, pageSize, onPageChange, className }: Props) {
-  if (totalPages <= 1) return null;
-
-  const start = (page - 1) * pageSize + 1;
-  const end = Math.min(totalItems, page * pageSize);
-
-  const goTo = (next: number) => (event: MouseEvent<HTMLElement>) => {
-    if (next === page) return;
-    const container = event.currentTarget.closest('.table-container');
-    onPageChange(next);
+// Pager shown under a data table (item 52, replacing the numbered
+// button pager and the old top pager): a rows-per-page dropdown
+// on the start side, and on the end side a page dropdown with
+// "از N" plus previous/next chevron buttons — the functionality
+// of the reference pagination, in the app's own Urdu RTL styling.
+// It renders even for a single page, because the rows-per-page
+// choice still applies. Changing anything also scrolls the table
+// back into view, aligned to its first entry (under the sticky
+// header).
+export default function Pagination({ page, totalPages, pageSize, onPageChange, onPageSizeChange, className }: Props) {
+  const scrollToTable = (target: HTMLElement) => {
+    const container = target.closest('.table-container');
     requestAnimationFrame(() => {
       container?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   };
 
+  const goTo = (next: number) => (event: MouseEvent<HTMLElement>) => {
+    if (next === page) return;
+    onPageChange(next);
+    scrollToTable(event.currentTarget);
+  };
+
+  const changePage = (event: ChangeEvent<HTMLSelectElement>) => {
+    const next = Number(event.target.value);
+    if (next === page) return;
+    onPageChange(next);
+    scrollToTable(event.currentTarget);
+  };
+
+  const changeSize = (event: ChangeEvent<HTMLSelectElement>) => {
+    onPageSizeChange(Number(event.target.value));
+    scrollToTable(event.currentTarget);
+  };
+
   return (
     <nav className={`pagination${className ? ` ${className}` : ''}`} dir="rtl" aria-label="صفحات">
-      <span className="pagination-info">
-        <bdi>{start}–{end}</bdi> از <bdi>{totalItems}</bdi>
-      </span>
-      <div className="pagination-buttons">
+      <label className="pagination-group">
+        <span>فی صفحہ</span>
+        <select
+          className="pagination-select"
+          value={pageSize}
+          onChange={changeSize}
+          aria-label="فی صفحہ اندراج"
+        >
+          {PAGE_SIZE_OPTIONS.map((size) => (
+            <option key={size} value={size}>{size}</option>
+          ))}
+        </select>
+        <span>اندراج</span>
+      </label>
+      <div className="pagination-group">
+        <label className="pagination-group">
+          <span>صفحہ</span>
+          <select
+            className="pagination-select"
+            value={page}
+            onChange={changePage}
+            aria-label="صفحہ منتخب کریں"
+          >
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
+          </select>
+        </label>
+        <span>از <bdi>{totalPages}</bdi></span>
         <button
           type="button"
           className="page-btn"
@@ -48,23 +86,7 @@ export default function Pagination({ page, totalPages, totalItems, pageSize, onP
           onClick={goTo(page - 1)}
         >
           <ChevronRight size={16} aria-hidden="true" />
-          <span className="urdu-btn-text">پچھلا</span>
         </button>
-        {pageWindow(page, totalPages).map((entry, index) =>
-          entry === '…' ? (
-            <span key={`ellipsis-${index}`} className="page-ellipsis">…</span>
-          ) : (
-            <button
-              key={entry}
-              type="button"
-              className={`page-btn${entry === page ? ' active' : ''}`}
-              aria-current={entry === page ? 'page' : undefined}
-              onClick={goTo(entry)}
-            >
-              <span className="page-num">{entry}</span>
-            </button>
-          ),
-        )}
         <button
           type="button"
           className="page-btn"
@@ -72,7 +94,6 @@ export default function Pagination({ page, totalPages, totalItems, pageSize, onP
           aria-label="اگلا صفحہ"
           onClick={goTo(page + 1)}
         >
-          <span className="urdu-btn-text">اگلا</span>
           <ChevronLeft size={16} aria-hidden="true" />
         </button>
       </div>

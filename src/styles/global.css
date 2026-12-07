@@ -2034,31 +2034,34 @@ body.no-scroll {
   padding: 12px 4px 2px;
 }
 
-/* The same pager above the table: padding flipped so it hugs
-   the top of the card instead of the bottom. */
-.pagination-top {
-  padding: 10px 12px;
-  background: var(--table-header-bg);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.pagination-info {
+/* Item 52: the pager is two groups — the rows-per-page choice
+   on the start side, page choice + chevrons on the end side. */
+.pagination-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   font-family: var(--font-primary);
   font-size: 15px;
   color: var(--text-secondary);
-  /* The range / از / total are separate <bdi> chunks; a fixed flex
-     gap keeps the word spacing even (the font's own space width
-     made the two gaps visibly different). */
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
-.pagination-buttons {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+.pagination-select {
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.pagination-select:focus {
+  border-color: var(--accent-blue);
+  outline: 0;
+  box-shadow: 0 0 0 3px var(--accent-blue-light);
 }
 
 .page-btn {
@@ -2119,22 +2122,6 @@ body.no-scroll {
 
 .page-btn .urdu-btn-text {
   transform: translateY(-2px);
-}
-
-/* Optical padding for the two nav buttons: the chevron icon's
-   ink sits ~7px inside its box while the Urdu label's ink ends
-   ~3px inside its span, so equal physical padding reads uneven
-   (measured 19px vs 15px). Narrow the icon side, widen the
-   label side; the number buttons' ink is symmetric and keeps
-   the standard padding. */
-.pagination-buttons .page-btn:first-child {
-  padding-right: 10px;
-  padding-left: 14px;
-}
-
-.pagination-buttons .page-btn:last-child {
-  padding-left: 10px;
-  padding-right: 14px;
 }
 
 @media print {

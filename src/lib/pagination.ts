@@ -7,6 +7,11 @@ import { useEffect, useMemo, useState } from 'react';
 
 export const PAGE_SIZE = 25;
 
+/* Item 52: the pager now offers a rows-per-page choice, matched
+   to the reference pagination (5/10/20/30/40/50, default 30). */
+export const PAGE_SIZE_OPTIONS = [5, 10, 20, 30, 40, 50] as const;
+export const DEFAULT_PAGE_SIZE = 30;
+
 export function pageCount(total: number, pageSize: number = PAGE_SIZE): number {
   return Math.max(1, Math.ceil(total / pageSize));
 }
@@ -47,9 +52,16 @@ export async function withExpandedTables<T>(capture: () => Promise<T>): Promise<
   }
 }
 
-export function usePaginatedList<T>(items: readonly T[], pageSize: number = PAGE_SIZE) {
+export function usePaginatedList<T>(items: readonly T[]) {
   const [page, setPage] = useState(1);
+  /* Item 52: page size is user-selectable from the pager. */
+  const [pageSize, setPageSizeState] = useState<number>(DEFAULT_PAGE_SIZE);
   const [expanded, setExpanded] = useState(false);
+
+  const setPageSize = (size: number) => {
+    setPageSizeState(size);
+    setPage(1);
+  };
 
   // A different list (new date, new search, All Data, reload)
   // always starts back on page 1.
@@ -84,6 +96,7 @@ export function usePaginatedList<T>(items: readonly T[], pageSize: number = PAGE
     pageItems,
     totalItems: items.length,
     pageSize,
+    setPageSize,
     startIndex: expanded ? 0 : (safePage - 1) * pageSize,
     expanded,
   };

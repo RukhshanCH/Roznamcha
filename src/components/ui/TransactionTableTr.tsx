@@ -191,15 +191,6 @@ export default function TransactionTableTr() {
                 submitIcon={handleState === "restore" ? <RotateCcw size={16} /> : <Trash2 size={16} />}
             />
 
-            <Pagination
-                className="pagination-top"
-                page={pagination.page}
-                totalPages={pagination.totalPages}
-                totalItems={pagination.totalItems}
-                pageSize={pagination.pageSize}
-                onPageChange={pagination.setPage}
-            />
-
             <table className="data-table">
                 <thead>
                     <tr>
@@ -283,6 +274,7 @@ export default function TransactionTableTr() {
                 totalItems={pagination.totalItems}
                 pageSize={pagination.pageSize}
                 onPageChange={pagination.setPage}
+                onPageSizeChange={pagination.setPageSize}
             />
         </div>
     )
