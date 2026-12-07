@@ -2035,7 +2035,11 @@ body.no-scroll {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 12px 4px 2px;
+  /* Item 56: breathing room from the card edges, with a
+     hairline separating the pager from the table above. */
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-color);
+  margin-top: 4px;
 }
 
 /* Item 52: the pager is two groups — the rows-per-page choice
@@ -2050,22 +2054,131 @@ body.no-scroll {
   color: var(--text-secondary);
 }
 
-.pagination-select {
+/* Item 56: the pager dropdowns are a custom component (the
+   native <select> popup cannot be styled). The button matches
+   the pager's other controls; the panel opens upward from the
+   button, centred on it. */
+.pager-select {
+  position: relative;
+  display: inline-block;
+}
+
+.pager-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 42px;
-  padding: 0 10px;
+  min-width: 84px;
+  padding: 0 12px;
   border: 1px solid var(--border-color);
   border-radius: 10px;
   background: var(--bg-card);
   color: var(--text-primary);
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.pagination-select:focus {
+.pager-select-btn:hover {
+  border-color: #C3D1FB;
+}
+
+.pager-select-btn:focus-visible {
   border-color: var(--accent-blue);
   outline: 0;
   box-shadow: 0 0 0 3px var(--accent-blue-light);
+}
+
+.pager-select-value {
+  flex: 1;
+  text-align: center;
+}
+
+.pager-select-chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform 0.18s ease;
+}
+
+.pager-select-chevron.open {
+  transform: rotate(180deg);
+}
+
+.pager-select-panel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  min-width: 100%;
+  max-height: 248px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(29, 41, 66, 0.16);
+  scrollbar-width: thin;
+}
+
+.pager-select-option {
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0 18px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pager-select-option:hover,
+.pager-select-option.active {
+  background: #F2F5FE;
+}
+
+.pager-select-option.selected {
+  background: var(--accent-blue-light);
+  color: var(--accent-blue);
+  font-weight: 700;
+}
+
+:root[data-theme="dark"] .pager-select-btn {
+  background: #232F47;
+}
+
+:root[data-theme="dark"] .pager-select-btn:hover {
+  border-color: #3D5178;
+}
+
+:root[data-theme="dark"] .pager-select-panel {
+  background: #1E2A44;
+  border-color: #2B3852;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .pager-select-option:hover,
+:root[data-theme="dark"] .pager-select-option.active {
+  background: #232F47;
+}
+
+:root[data-theme="dark"] .pager-select-option.selected {
+  background: rgba(11, 91, 245, 0.28);
+  color: #E9EEF8;
+}
+
+@media print {
+  .pager-select-panel {
+    display: none;
+  }
 }
 
 .page-btn {
