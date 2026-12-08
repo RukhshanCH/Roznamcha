@@ -742,7 +742,15 @@ async function pullStorePages(
      id-ordered pass. Both phases page deterministically, and the
      version gate in mergeCloudRecord makes any accidental
      re-merge a no-op. */
-  const phases = cursor ? [true, false] : [false];
+  /* A cursor with an empty id is the epoch cursor a full pull
+     of an EMPTY store leaves behind (item 57): there is no
+     boundary row, so the boundary phase must be skipped — it
+     would send gt('id', '') to PostgREST, and Postgres rejects
+     an empty string as a uuid (22P02), which failed every sync
+     for accounts with an empty store. The strictly-newer phase
+     still runs from the epoch timestamp and picks up any rows
+     that appear later. */
+  const phases = cursor && cursor.id !== '' ? [true, false] : [false];
   for (const boundary of phases) {
     for (let offset = 0; ; offset += PAGE_SIZE) {
       const rows = await fetchCloudPage(store, userId, offset, undefined, cursor ?? undefined, boundary);

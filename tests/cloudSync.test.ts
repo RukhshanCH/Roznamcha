@@ -97,6 +97,18 @@ function createSupabaseMock() {
           return Promise.resolve({ data: null as unknown as TestRow[], error: fetchFailure })
             .then(onfulfilled, onrejected);
         }
+        /* Postgres rejects an empty string compared against a
+           uuid column (22P02) — emulate it so a query like
+           gt('id', '') fails here exactly as it does live
+           (item 57). */
+        const badUuidFilter = [...gtFilters, ...gteFilters]
+          .some(([column, value]) => column === 'id' && value === '');
+        if (badUuidFilter) {
+          return Promise.resolve({
+            data: null as unknown as TestRow[],
+            error: { code: '22P02', message: 'invalid input syntax for type uuid: ""' },
+          }).then(onfulfilled, onrejected);
+        }
         let rows = matchingRows();
         if (headCount) {
           return Promise.resolve({ data: null as unknown as TestRow[], error: null, count: rows.length })
@@ -652,6 +664,39 @@ describe('incremental synchronization (item 46)', () => {
     expect(getSyncMetrics().recordsFetched - baseline).toBe(0);
     expect(getSyncMetrics().lastRunFetched).toBe(0);
     expect(await getAllEntries()).toHaveLength(5);
+  });
+
+  it('an empty cloud store does not poison the next sync with an empty-id cursor (item 57)', async () => {
+    /* Regression test for the production error
+       'invalid input syntax for type uuid: ""': the first sync
+       full-pulls the empty stores and leaves epoch cursors
+       (id ''); the second sync must not run the boundary phase
+       with that empty id, and rows added later must still
+       arrive through the strictly-newer phase. */
+    const { synchronizeUserData } = await import('@/db/cloudSync');
+    const { getCustomers } = await import('@/db/indexedDB');
+    const first = await synchronizeUserData(userId, installationId);
+    expect(first.failures).toEqual([]);
+    const second = await synchronizeUserData(userId, installationId);
+    expect(second.failures).toEqual([]);
+    cloudTables.set('customers', [{
+      id: 'seed-customer-1',
+      user_id: userId,
+      installation_id: installationId,
+      local_id: 1,
+      serial_no: 1,
+      name: 'Late Customer',
+      mobile_number: '',
+      date: '2025-02-01',
+      created_at: '2025-02-01T00:00:00.000Z',
+      is_deleted: false,
+      deleted_at: null,
+      sync_version: 1,
+      updated_at: '2025-02-01T00:00:00.000Z',
+    }]);
+    const third = await synchronizeUserData(userId, installationId);
+    expect(third.failures).toEqual([]);
+    expect(await getCustomers()).toHaveLength(1);
   });
 
   it('does not re-download 1,000 unchanged records on the next sync', async () => {
