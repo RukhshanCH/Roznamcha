@@ -657,6 +657,36 @@ span.sidebar-company-avatar {
   pointer-events: none;
 }
 
+.header-search {
+  position: relative;
+}
+
+/* Item 69 (desktop only): the search bar sits centred in the
+   header and stays open — fixed width, placeholder and text
+   always visible. Phones keep the expanding pill. */
+@media (min-width: 769px) {
+  .header-search {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .header-right input.search-bar,
+  .header-right input.search-bar:hover,
+  .header-right input.search-bar:focus {
+    width: 320px;
+    /* Clear the icon at the left end so long queries do not
+       slide underneath it. */
+    padding-left: 36px;
+    color: var(--text-primary);
+    cursor: text;
+  }
+
+  .header-right .search-bar::placeholder {
+    opacity: 1;
+  }
+}
+
 .notification-btn {
   position: relative;
 }

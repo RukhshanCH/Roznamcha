@@ -96,7 +96,7 @@ export default function HeaderBar() {
             </details>
           )}
         </div>
-        <div style={{ position: "relative" }}>
+        <div className="header-search">
           <label htmlFor='search'> <Search className='search-icon' /> </label>
           <input id="search" className="header-btn search-bar" aria-label="Search" type="text" placeholder="اندراجات تلاش کریں" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
