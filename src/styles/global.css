@@ -2471,6 +2471,10 @@ button[data-loading="true"]::after {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  /* Item 65: back to the original tonal pairing he specified
+     from his screenshot — cards #1A2438 sitting directly on
+     the root page background #0D1526, no raised-panel step
+     (items 63/64 moved away from this and were reverted). */
   --bg-primary: #0D1526;
   --bg-card: #1A2438;
   --bg-card-green: #123129;
@@ -2643,11 +2647,9 @@ button[data-loading="true"]::after {
   background: #232F47;
 }
 
-/* Dashboard. */
-:root[data-theme="dark"] .dashboard-container {
-  background: var(--bg-card);
-}
-
+/* Dashboard. (Item 66: the container itself stays transparent
+   so the cards sit on the root page background — painting it
+   --bg-card made the parent the same colour as the cards.) */
 :root[data-theme="dark"] .dashboard-tab {
   background: #232F47;
   color: var(--text-secondary);

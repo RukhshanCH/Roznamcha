@@ -124,7 +124,10 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 20px;
-  padding: 20px;
+  /* Extra bottom padding (item 64): Nastaliq ink in the value
+     descends below its line box and was sticking to the
+     card's bottom border. */
+  padding: 20px 20px 28px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -147,7 +150,9 @@
 
 .dashboard-card-value {
   font-size: 2rem;
-  line-height: 1;
+  /* Item 64: room for Nastaliq descenders (e.g. the busiest-day
+     date) inside the line box instead of below it. */
+  line-height: 1.5;
   color: var(--text-primary);
 }
 
