@@ -1,5 +1,5 @@
 import { useAtom } from 'jotai';
-import { AlertTriangle, Cloud, CloudOff, Menu, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, Cloud, CloudOff, PanelRightOpen, RefreshCw, Search } from 'lucide-react';
 import {
   sidebarCollapsedAtom,
   searchAtom,
@@ -53,12 +53,16 @@ export default function HeaderBar() {
   return (
     <header className="header-bar">
       <div className="header-left">
+        {/* Mobile only (hidden on desktop, item 67): the same
+            panel icon as the sidebar toggle, not a hamburger
+            (item 71). The sidebar itself opens over the header
+            from the top, with its own close icon inside. */}
         <button
-          className="header-btn" data-sidebar-toggle aria-label="Toggle menu"
+          className="header-btn" data-sidebar-toggle aria-label="Open sidebar"
           type="button"
           onClick={() => setCollapsed(prev => !prev)}
         >
-          <Menu />
+          <PanelRightOpen size={22} />
         </button>
       </div>
       <div className="header-right">

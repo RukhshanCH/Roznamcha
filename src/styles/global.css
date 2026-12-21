@@ -579,7 +579,12 @@ span.sidebar-company-avatar {
 .search-bar {
   position: relative;
   width: 37px;
-  padding: 8px 12px;
+  /* Item 71: room for the Nastaliq placeholder's descenders —
+     at 40px tall with 8px vertical padding the ink was
+     clipped at the pill's bottom edge. */
+  height: 44px;
+  padding: 4px 12px;
+  line-height: 2;
   border: 1px solid var(--border-color);
   background: #F2F5FE;
   border-radius: 999px;
@@ -2241,29 +2246,30 @@ body.no-scroll {
   overflow: hidden !important;
 }
 
-/* Ensure header toggle stays above the sidebar on small screens */
+/* Small screens: the sidebar opens from the very top, over
+   the header (item 71, ChatGPT-style) — its own close icon
+   inside dismisses it, and the backdrop covers the rest of
+   the screen including the header. */
 @media (max-width: 768px) {
 
-  /* Put header above the sidebar so the toggle remains clickable */
   .header-bar {
     z-index: 1102;
-    /* greater than .sidebar (1000) */
     position: sticky;
-    /* keeps header behavior */
     top: 0;
   }
 
-  /* Sidebar stays slightly below header. The !important is
-     required: the appended sidebar block pins z-index: 1000
-     !important, and without it the backdrop (1090) ends up ABOVE
-     the sidebar and swallows every tap on the menu items. */
+  /* Above the header. The !important is required: the appended
+     sidebar block pins z-index: 1000 !important, and without
+     it the backdrop ends up ABOVE the sidebar and swallows
+     every tap on the menu items. */
   .sidebar {
-    z-index: 1100 !important;
+    z-index: 1110 !important;
   }
 
-  /* Backdrop should be below the sidebar but above content */
+  /* Backdrop below the sidebar but above the header, so the
+     whole remaining screen dims and a tap anywhere closes. */
   .sidebar-backdrop {
-    z-index: 1090;
+    z-index: 1105;
   }
 }
 /* ===== Mobile layout ===== */
@@ -2282,9 +2288,10 @@ body.no-scroll {
   .sidebar {
     visibility: visible;
     transition: transform .28s ease, width .3s ease, visibility 0s;
-    /* The sticky header overlays the sidebar's top 64px on mobile;
-       start the sidebar content (the logo) below it. */
-    padding-top: calc(var(--header-height) + 16px);
+    /* Item 71: the sidebar opens over the header from the very
+       top, so its content starts at the normal top padding —
+       no header-height offset. */
+    padding-top: 16px;
   }
 
   .sidebar.collapsed {
@@ -2849,6 +2856,20 @@ button[data-loading="true"]::after {
   background: #1E2A44;
   border-color: #33456B;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Item 71: the sync retry icon was deep blue (#0A4CD6) on the
+   dark blue-light chip (#1E3054) — unreadable. Brighten the
+   icon to the dark-theme blue value colour. */
+:root[data-theme="dark"] .sync-status-retry,
+:root[data-theme="dark"] .sync-conflicts button {
+  background: #1E3054;
+  color: #6FA8FF;
+}
+
+:root[data-theme="dark"] .sync-status-retry:hover,
+:root[data-theme="dark"] .sync-conflicts button:hover {
+  background: #26365A;
 }
 
 :root[data-theme="dark"] .user-profile:hover {
