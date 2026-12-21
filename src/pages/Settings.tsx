@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, type ChangeEvent, type FormEvent } from "react";
 import { useSetting } from "@/hooks/useSetting";
-import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt, RefreshCw } from "lucide-react";
+import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt, RefreshCw, SlidersHorizontal, Sun, Moon } from "lucide-react";
+import { applyTheme, getStoredTheme, type ThemeMode } from "@/lib/theme";
 import { DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, sanitizeInvoiceGroups, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
 import { useAtom, useAtomValue } from 'jotai';
 import { userAtom, alertAtom, alertTypeAtom, alertMessageAtom, syncStatusAtom } from '@/store/atoms';
@@ -16,8 +17,36 @@ import {
     type SyncStatusRecord,
 } from '@/lib/syncSchedule';
 
+/* Item 58: the settings page is split into category tabs.
+   Cards stay mounted while their tab is inactive (hidden), so
+   unsaved form drafts survive tab switches. */
+type SettingsTab = 'business' | 'account' | 'invoice' | 'preferences' | 'sync';
+const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: typeof Building2 }> = [
+    { id: 'business', label: 'Business', icon: Building2 },
+    { id: 'account', label: 'Account', icon: User },
+    { id: 'invoice', label: 'Invoice', icon: Receipt },
+    { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
+    { id: 'sync', label: 'Data & Sync', icon: RefreshCw },
+];
+
 export default function Settings() {
     const user = useAtomValue(userAtom);
+    const [activeTab, setActiveTab] = useState<SettingsTab>('business');
+    /* The Preferences tab's appearance control mirrors the
+       sidebar theme pill: both write through applyTheme, and
+       this observer keeps the control in step when the pill
+       (or anything else) flips the theme. */
+    const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
+    useEffect(() => {
+        const observer = new MutationObserver(() => {
+            setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+        });
+        observer.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-theme'],
+        });
+        return () => observer.disconnect();
+    }, []);
     const initialDisplayName =
         typeof user?.user_metadata?.display_name === 'string' ? user.user_metadata.display_name : '';
     const [accountName, setAccountName] = useState(initialDisplayName);
@@ -231,6 +260,92 @@ export default function Settings() {
                     color: var(--text-secondary);
                     margin: 0;
                     font-size: 15px;
+                }
+                /* Item 58: category tabs. */
+                .settings-tabs {
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                    margin-bottom: 24px;
+                }
+                .settings-tab {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    height: 42px;
+                    padding: 0 18px;
+                    border: 1px solid var(--border-color);
+                    border-radius: 12px;
+                    background: var(--bg-card);
+                    color: var(--text-secondary);
+                    font-family: var(--font-ui);
+                    font-size: 0.9rem;
+                    font-weight: 600;
+                    line-height: 1;
+                    cursor: pointer;
+                    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+                }
+                .settings-tab:hover {
+                    border-color: #C3D1FB;
+                    color: var(--text-primary);
+                }
+                .settings-tab.active {
+                    background: var(--accent-blue);
+                    border-color: var(--accent-blue);
+                    color: #fff;
+                }
+                :root[data-theme="dark"] .settings-tab {
+                    background: #232F47;
+                }
+                :root[data-theme="dark"] .settings-tab:hover {
+                    border-color: #3D5178;
+                }
+                :root[data-theme="dark"] .settings-tab.active {
+                    background: var(--accent-blue);
+                    border-color: var(--accent-blue);
+                    color: #fff;
+                }
+                /* Inactive tabs' cards stay mounted (drafts survive)
+                   but hidden. */
+                .settings-card[hidden] {
+                    display: none;
+                }
+                /* Preferences: appearance choice. */
+                .theme-choice {
+                    display: inline-flex;
+                    gap: 4px;
+                    padding: 4px;
+                    border: 1px solid var(--border-color);
+                    border-radius: 12px;
+                    background: var(--bg-primary);
+                }
+                .theme-option {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    height: 38px;
+                    padding: 0 20px;
+                    border: none;
+                    border-radius: 9px;
+                    background: transparent;
+                    color: var(--text-secondary);
+                    font-family: var(--font-ui);
+                    font-size: 0.9rem;
+                    font-weight: 600;
+                    line-height: 1;
+                    cursor: pointer;
+                    transition: background 0.2s ease, color 0.2s ease;
+                }
+                .theme-option.active {
+                    background: var(--bg-card);
+                    color: var(--text-primary);
+                    box-shadow: var(--shadow-card);
+                }
+                :root[data-theme="dark"] .theme-choice {
+                    background: #141E33;
+                }
+                :root[data-theme="dark"] .theme-option.active {
+                    background: #2B3852;
                 }
                 .settings-card {
                     background: var(--bg-card);
@@ -649,8 +764,25 @@ export default function Settings() {
                 <p>Manage your business profile and application preferences</p>
             </div>
 
+            {/* Category tabs (item 58) */}
+            <div className="settings-tabs" role="tablist" aria-label="Settings sections">
+                {SETTINGS_TABS.map((tab) => (
+                    <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === tab.id}
+                        className={activeTab === tab.id ? 'settings-tab active' : 'settings-tab'}
+                        onClick={() => setActiveTab(tab.id)}
+                    >
+                        <tab.icon size={16} aria-hidden="true" />
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+
             {/* Profile Picture & Company Name Card */}
-            <div className="settings-card">
+            <div className="settings-card" hidden={activeTab !== 'business'}>
                 <h3 className="card-title"><Building2 size={18} /> Business Identity</h3>
 
                 <div className="profile-section">
@@ -742,7 +874,7 @@ export default function Settings() {
                 </div>
             </div>
 
-            <div className="settings-card">
+            <div className="settings-card" hidden={activeTab !== 'account'}>
                 <h3 className="card-title"><User size={18} /> Account</h3>
                 <form onSubmit={saveAccount}>
                     <div className="form-grid">
@@ -840,7 +972,7 @@ export default function Settings() {
 
             {/* Contact Details Card — draft form, saved explicitly.
                 These details print on the Roznamcha report and the Invoice. */}
-            <div className="settings-card">
+            <div className="settings-card" hidden={activeTab !== 'business'}>
                 <h3 className="card-title"><Phone size={18} /> Contact Details</h3>
                 {contactLoading ? (
                     <div>
@@ -863,7 +995,7 @@ export default function Settings() {
 
             {/* Invoice Items Card — the invoice DESCRIPTION dropdown
                 catalogue (groups, item names, prices) and pricing mode. */}
-            <div className="settings-card">
+            <div className="settings-card" hidden={activeTab !== 'invoice'}>
                 <h3 className="card-title"><Receipt size={18} /> Invoice Items</h3>
                 {(invoiceItemsLoading || invoicePricingModeLoading || invoiceExtraChargesLoading) ? (
                     <div>
@@ -884,11 +1016,39 @@ export default function Settings() {
                 )}
             </div>
 
+            {/* Preferences (item 58) */}
+            <div className="settings-card" hidden={activeTab !== 'preferences'}>
+                <h3 className="card-title"><SlidersHorizontal size={18} /> Preferences</h3>
+                <p className="form-hint" style={{ marginBottom: "14px" }}>
+                    Appearance for this device. The sidebar switch changes the same setting.
+                </p>
+                <div className="theme-choice" role="group" aria-label="Appearance">
+                    <button
+                        type="button"
+                        className={theme === 'light' ? 'theme-option active' : 'theme-option'}
+                        aria-pressed={theme === 'light'}
+                        onClick={() => applyTheme('light')}
+                    >
+                        <Sun size={16} aria-hidden="true" /> Light
+                    </button>
+                    <button
+                        type="button"
+                        className={theme === 'dark' ? 'theme-option active' : 'theme-option'}
+                        aria-pressed={theme === 'dark'}
+                        onClick={() => applyTheme('dark')}
+                    >
+                        <Moon size={16} aria-hidden="true" /> Dark
+                    </button>
+                </div>
+            </div>
+
             {/* Cloud Synchronization — status + manual sync (item 47) */}
-            <SyncStatusCard />
+            <div hidden={activeTab !== 'sync'}>
+                <SyncStatusCard />
+            </div>
 
             {/* Sign Out */}
-            <div className="settings-card">
+            <div className="settings-card" hidden={activeTab !== 'account'}>
                 <h3 className="card-title"><LogOut size={18} /> Sign Out</h3>
                 <p className="form-hint" style={{ marginBottom: "14px" }}>
                     Signed in as {user?.email}. Sign out of Roznamcha on this device.
