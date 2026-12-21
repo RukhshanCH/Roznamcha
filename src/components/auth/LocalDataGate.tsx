@@ -234,7 +234,7 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
   if (!userId || preparedUserId !== userId) {
     return (
       <main className="migration-page" aria-live="polite">
-        <section className="migration-card">
+        <section className="migration-card migration-card-centered">
           <LoaderCircle className="migration-spinner" aria-hidden="true" />
           <h1>Checking local data…</h1>
         </section>
@@ -244,8 +244,14 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
 
   return (
     <main className="migration-page" aria-live="polite">
-      {/* Keyed by state so each gate screen eases in (item 60). */}
-      <section className="migration-card" key={state}>
+      {/* Keyed by state so each gate screen eases in (item 60).
+          The two waiting states (loading/migrating) centre their
+          spinner and heading; the decision screens stay
+          left-aligned for reading. */}
+      <section
+        className={`migration-card${state === 'loading' || state === 'migrating' ? ' migration-card-centered' : ''}`}
+        key={state}
+      >
         {state === 'loading' && (
           <>
             <LoaderCircle className="migration-spinner" aria-hidden="true" />
