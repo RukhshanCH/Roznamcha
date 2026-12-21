@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSetting } from "@/hooks/useSetting";
-import { Building2 } from "lucide-react";
+import Logo from "../../assets/Logo.webp";
 
 const LoadingScreen = () => {
     const [profilePic] = useSetting<string | null>("profilePic", null);
@@ -37,13 +37,11 @@ const LoadingScreen = () => {
             ))}
 
             <div className="glass-card">
-                {profilePic ? (
-                    <img src={profilePic} className="loading-logo" alt="Roznamcha" />
-                ) : (
-                    <div className="loading-logo loading-logo-icon" aria-label="Roznamcha">
-                        <Building2 size={56} />
-                    </div>
-                )}
+                {/* Company logo when one is selected; otherwise the
+                    site logo (item 61 — the loader is the one slot
+                    that falls back to the Roznamcha emblem instead
+                    of the building icon). */}
+                <img src={profilePic || Logo} className="loading-logo" alt="Roznamcha" />
 
                 <h2>Roznamcha</h2>
 

@@ -4,6 +4,7 @@ import { useAtom } from "jotai";
 import { sidebarCollapsedAtom } from "@/store/atoms";
 import Sidebar from "./Sidebar";
 import HeaderBar from "./HeaderBar";
+import { useLocation } from "@/router";
 
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
@@ -14,6 +15,7 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ children }: AppLayoutProps) {
+  const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useAtom(sidebarCollapsedAtom);
   const [loading, setLoading] = useState(true);
   const [isMobile, setIsMobile] = useState(
@@ -67,7 +69,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
       <div className={`main-content ${collapsed ? "sidebar-collapsed" : ""}`}>
         <HeaderBar />
-        <main className="content-area">{children}</main>
+        <main className="content-area">
+          {/* Keyed by route so every page eases in (item 60)
+              instead of swapping instantly. */}
+          <div className="page-enter" key={pathname}>
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   );

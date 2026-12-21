@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, type ChangeEvent, type FormEvent } from "react";
 import { useSetting } from "@/hooks/useSetting";
-import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt, RefreshCw, SlidersHorizontal, Sun, Moon } from "lucide-react";
+import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt, RefreshCw, SlidersHorizontal, Sun, Moon, Briefcase, Settings as SettingsIcon } from "lucide-react";
 import { applyTheme, getStoredTheme, type ThemeMode } from "@/lib/theme";
 import { DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, sanitizeInvoiceGroups, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
 import { useAtom, useAtomValue } from 'jotai';
@@ -22,7 +22,7 @@ import {
    unsaved form drafts survive tab switches. */
 type SettingsTab = 'business' | 'account' | 'invoice' | 'preferences' | 'sync';
 const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: typeof Building2 }> = [
-    { id: 'business', label: 'Business', icon: Building2 },
+    { id: 'business', label: 'Business', icon: Briefcase },
     { id: 'account', label: 'Account', icon: User },
     { id: 'invoice', label: 'Invoice', icon: Receipt },
     { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
@@ -429,6 +429,8 @@ export default function Settings() {
                     font-weight: 500;
                     line-height: 1.3;
                     margin-top: 14px;
+                    /* Item 62: ease in like other guidance. */
+                    animation: card-in-soft 200ms ease-out backwards;
                 }
                 .unsaved-warning svg {
                     display: block;
@@ -758,7 +760,7 @@ export default function Settings() {
             {/* Page Header */}
             <div className="settings-header">
                 <h2>
-                    <Building2 size={26} color="var(--accent-blue)" />
+                    <SettingsIcon size={26} color="var(--accent-blue)" />
                     Settings
                 </h2>
                 <p>Manage your business profile and application preferences</p>

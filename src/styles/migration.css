@@ -20,6 +20,15 @@
   border-radius: 12px;
   background: var(--bg-card);
   box-shadow: var(--shadow-card);
+  /* Item 60: ease in on mount and on every gate state change
+     (the card is keyed by state in LocalDataGate). */
+  animation: card-in-soft 280ms ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .migration-card {
+    animation: none;
+  }
 }
 
 .migration-card h1,
@@ -111,6 +120,17 @@
   color: #DC2626;
   font-size: 0.9rem;
   margin: 0;
+}
+
+/* Item 62: gate errors/hints ease in like other messages. */
+.migration-card [role="alert"] {
+  animation: card-in-soft 200ms ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .migration-card [role="alert"] {
+    animation: none;
+  }
 }
 
 .migration-card button {

@@ -244,7 +244,8 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
 
   return (
     <main className="migration-page" aria-live="polite">
-      <section className="migration-card">
+      {/* Keyed by state so each gate screen eases in (item 60). */}
+      <section className="migration-card" key={state}>
         {state === 'loading' && (
           <>
             <LoaderCircle className="migration-spinner" aria-hidden="true" />

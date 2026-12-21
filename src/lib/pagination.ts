@@ -43,8 +43,10 @@ export function pageWindow(current: number, total: number): Array<number | '…'
 // Used around html2canvas calls so PDFs keep containing all rows.
 export async function withExpandedTables<T>(capture: () => Promise<T>): Promise<T> {
   window.dispatchEvent(new Event('roznamcha:expand-tables'));
-  // Let React render the expanded tables before capturing.
-  await new Promise((resolve) => setTimeout(resolve, 120));
+  // Let React render the expanded tables before capturing, and
+  // let the rows' entrance fade (item 60: 220ms + up to 105ms
+  // stagger) finish so the PDF never captures faded rows.
+  await new Promise((resolve) => setTimeout(resolve, 420));
   try {
     return await capture();
   } finally {

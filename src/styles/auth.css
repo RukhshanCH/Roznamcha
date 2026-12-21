@@ -20,6 +20,15 @@
   border-radius: 12px;
   background: var(--bg-card);
   box-shadow: var(--shadow-card);
+  /* Item 60: ease in like the rest of the app (keyframes live
+     in global.css). */
+  animation: card-in-soft 300ms ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card {
+    animation: none;
+  }
 }
 
 .auth-card > svg {

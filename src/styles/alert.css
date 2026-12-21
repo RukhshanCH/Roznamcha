@@ -86,6 +86,24 @@
   }
 }
 
+/* Item 62: the toast fades/slides out instead of vanishing
+   when its timer expires. AlertItem keeps it mounted with
+   this class for the animation's duration, then unmounts. */
+@keyframes slideOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+.custom-alert.leaving {
+  animation: slideOut 0.25s ease-in forwards;
+}
+
 @media (max-width: 640px) {
   .custom-alert {
     top: 16px;

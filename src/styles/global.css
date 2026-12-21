@@ -1418,6 +1418,22 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   color: #9CA3AF;
 }
 
+/* Item 59: every placeholder, not just .form-input — Settings'
+   .input-field and any other field fell back to the browser's
+   dim grey, unreadable on the dark input background. Colour
+   only: the header search placeholder keeps its fade-in
+   opacity behaviour (its own rule), and the invoice's darker
+   scoped placeholder still wins on specificity. */
+input::placeholder,
+textarea::placeholder {
+  color: #9CA3AF;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: #8FA3C4;
+}
+
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1795,8 +1811,167 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/* ===== Motion layer (item 60) =====
+   Nothing pops in instantly: pages, cards, table rows and
+   dropdown panels ease in with a slight fade/rise. Fill mode
+   is backwards (from-state during any delay, natural styles
+   after) so no transform is retained — a retained transform
+   would become the containing block for fixed modals inside
+   the page. Already-smooth surfaces (modals, alerts, sidebar,
+   search pill, chart, tooltips) keep their own motion. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes card-in-soft {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+
+/* Route changes: AppLayout keys this wrapper by pathname. */
+.page-enter {
+  animation: page-in 280ms ease-out backwards;
+}
+
+/* First paint after the loading screen. */
+.app-layout {
+  animation: fadeIn 300ms ease backwards;
+}
+
+/* Settings cards ease in on load and on every tab switch
+   (removing [hidden] restarts the animation). */
+.settings-card {
+  animation: card-in-soft 240ms ease-out backwards;
+}
+
+/* Data-table rows fade in on load, page change and filter.
+   Opacity only: the tables use border-collapse, where row
+   transforms render glitchily. Scoped to .table-container so
+   the invoice table (whose PDF is a live clone) never fades.
+   The stagger is capped; PDF capture waits it out (see
+   withExpandedTables). */
+.table-container tbody tr {
+  animation: row-in 220ms ease-out backwards;
+}
+
+.table-container tbody tr:nth-child(2) { animation-delay: 15ms; }
+.table-container tbody tr:nth-child(3) { animation-delay: 30ms; }
+.table-container tbody tr:nth-child(4) { animation-delay: 45ms; }
+.table-container tbody tr:nth-child(5) { animation-delay: 60ms; }
+.table-container tbody tr:nth-child(6) { animation-delay: 75ms; }
+.table-container tbody tr:nth-child(7) { animation-delay: 90ms; }
+.table-container tbody tr:nth-child(8) { animation-delay: 105ms; }
+
+/* Pager dropdown panel (opens upward, centred). */
+.pager-select-panel {
+  animation: panel-in 160ms ease-out backwards;
+  transform-origin: bottom center;
+}
+
+/* Error and guidance messages ease in (item 62) instead of
+   popping: inline form errors, auth/settings errors and
+   success notes, dashboard error/loading guidance. Entrance
+   only — an inline message that lingers fading out after the
+   user fixes the field reads as "still wrong"; the toast
+   alert is the one that fades out (alert.css), because it
+   expires on its own. */
+.form-error,
+.auth-error,
+.auth-success,
+.dashboard-empty-state {
+  animation: card-in-soft 200ms ease-out backwards;
+}
+
+/* Press feedback on every button, and smooth state changes
+   for plain .btn (variants already transition). */
+.btn {
+  transition: background-color 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.2s ease,
+    transform 0.15s ease, opacity 0.2s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+/* Theme flips cross-fade instead of snapping: applyTheme adds
+   this class for the duration of the flip only, so no global
+   transition is left running afterwards. */
+html.theme-animating *,
+html.theme-animating *::before,
+html.theme-animating *::after {
+  transition: background-color 300ms ease, color 300ms ease,
+    border-color 300ms ease, fill 300ms ease, stroke 300ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .app-layout,
+  .settings-card,
+  .table-container tbody tr,
+  .pager-select-panel,
+  .form-error,
+  .auth-error,
+  .auth-success,
+  .dashboard-empty-state {
+    animation: none;
+  }
+
+  html.theme-animating *,
+  html.theme-animating *::before,
+  html.theme-animating *::after {
+    transition: none !important;
+  }
+}
+
 /* ===== Print Styles ===== */
 @media print {
+
+  /* Entrance motion never applies to paper. */
+  .page-enter,
+  .app-layout,
+  .settings-card,
+  .table-container tbody tr,
+  .pager-select-panel {
+    animation: none;
+  }
 
   .sidebar,
   .header-bar,
@@ -2527,6 +2702,23 @@ button[data-loading="true"]::after {
   background: #0D1526;
   color: var(--text-primary);
   border-color: var(--border-color);
+}
+
+/* Item 59: Settings' scoped stylesheet redefines the secondary
+   button hover with light-theme values (blue text/border on a
+   pale wash). The dark background above won, but the blue text
+   and border had no dark counterpart — unreadable on the dark
+   hover background (Upload Picture and every other secondary
+   button on the page). Same for the company-name hover wash. */
+:root[data-theme="dark"] .settings-card .btn-secondary:hover {
+  background: #2C3B5C;
+  color: var(--text-primary);
+  border-color: #3D5178;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .settings-card .company-name-display:hover {
+  background: #232F47;
 }
 
 /* ── Dark theme completion pass (item 43) ─────────────────────
