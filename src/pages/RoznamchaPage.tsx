@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useAtom, useAtomValue } from 'jotai';
 import { Link } from '@/router';
 import { CalendarDays, Printer, Plus, FileDown, Share2, Files, Loader2, Trash2 } from 'lucide-react';
@@ -39,6 +40,30 @@ export default function RoznamchaPage() {
   const [businessPhone] = useSetting("businessPhone", "");
   const [businessEmail] = useSetting("businessEmail", "");
   const printRef = useRef<HTMLDivElement>(null);
+  /* Item 72: the hidden print layout renders EVERY record as a
+     table row. Mounted permanently it put ~5,600 extra DOM
+     nodes on the page (621 entries), so theme flips and every
+     re-render paid for the full dataset despite pagination
+     showing 30 rows. It now mounts only for print/PDF. */
+  const [printMounted, setPrintMounted] = useState(false);
+
+  useEffect(() => {
+    // Ctrl+P: mount synchronously so the print snapshot
+    // includes the layout; unmount afterwards.
+    const onBeforePrint = () => flushSync(() => setPrintMounted(true));
+    const onAfterPrint = () => setPrintMounted(false);
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    // Warm the lazy chunk so the first print is not blank.
+    const warm = setTimeout(() => {
+      void import('@/components/ui/PrintableRoznamcha');
+    }, 2000);
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+      clearTimeout(warm);
+    };
+  }, []);
 
   // ─── Inject Urdu font globally ───
   useEffect(() => {
@@ -157,7 +182,9 @@ export default function RoznamchaPage() {
     };
   }, [entries, filteredTransactionsEx, filteredTransactions, entriesEx]);
 
-  const handlePrint = useCallback(() => {
+  const handlePrint = useCallback(async () => {
+    await import('@/components/ui/PrintableRoznamcha');
+    flushSync(() => setPrintMounted(true));
     window.print();
   }, []);
 
@@ -186,6 +213,17 @@ export default function RoznamchaPage() {
 
 
   const generatePDFBlob = async (): Promise<Blob> => {
+    // Mount the print layout just for the capture (item 72).
+    await import('@/components/ui/PrintableRoznamcha');
+    flushSync(() => setPrintMounted(true));
+    try {
+      return await capturePDFBlob();
+    } finally {
+      setPrintMounted(false);
+    }
+  };
+
+  const capturePDFBlob = async (): Promise<Blob> => {
     if (!printRef.current) throw new Error("Print element not found");
 
     await document.fonts.load("24px UrduPrintFont");
@@ -396,42 +434,45 @@ export default function RoznamchaPage() {
         </div>
       </div>
 
-      {/* Hidden printable area — rendered invisibly, NOT off-screen */}
-      <div
-        style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          opacity: 0,
-          pointerEvents: "none",
-          zIndex: -1,
-          overflow: "hidden",
-        }}
-        aria-hidden="true"
-      >
+      {/* Hidden printable area — mounted only while printing or
+          generating a PDF (item 72), not permanently. */}
+      {printMounted && (
         <div
-          ref={printRef}
           style={{
-            width: "794px",
-            margin: "0 auto",
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            opacity: 0,
+            pointerEvents: "none",
+            zIndex: -1,
+            overflow: "hidden",
           }}
+          aria-hidden="true"
         >
-          <Suspense fallback={null}>
-            <PrintableRoznamcha
-              companyName={companyName}
-              businessAddress={businessAddress}
-              businessPhone={businessPhone}
-              businessEmail={businessEmail}
-              selectedDate={selectedDate}
-              summary={summary}
-              transactions={filteredTransactions}
-              expenses={filteredTransactionsEx}
-            />
-          </Suspense>
+          <div
+            ref={printRef}
+            style={{
+              width: "794px",
+              margin: "0 auto",
+            }}
+          >
+            <Suspense fallback={null}>
+              <PrintableRoznamcha
+                companyName={companyName}
+                businessAddress={businessAddress}
+                businessPhone={businessPhone}
+                businessEmail={businessEmail}
+                selectedDate={selectedDate}
+                summary={summary}
+                transactions={filteredTransactions}
+                expenses={filteredTransactionsEx}
+              />
+            </Suspense>
+          </div>
         </div>
-      </div>
+      )}
 
       <div>
         <div className="summary-cards">
