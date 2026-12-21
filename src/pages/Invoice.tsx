@@ -370,23 +370,25 @@ const Invoice: React.FC = () => {
       {/* INVOICE CONTENT ONLY — html2canvas captures this ref    */}
       {/* ═══════════════════════════════════════════════════════ */}
       <div dir="ltr" className="invoice-container" ref={pdfRef}>
-        <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <div className="logo">
-            {profilePic ? (
-              <img src={profilePic} alt={companyName} />
-            ) : (
-              <Building2 size={56} className="company-logo-icon" aria-label={companyName} />
-            )}
-          </div>
-          <div style={{ textAlign: "right" }}>
-            <h1 className="invoice">INVOICE</h1>
-            <div className="company-contact" style={{ marginTop: 10, fontSize: 13, lineHeight: 1.5 }}>
-              <div className="company-name" style={{ fontWeight: 700, fontSize: 15 }}>{companyName}</div>
+        {/* Company info sits next to the logo (item 70); the
+            INVOICE title keeps the opposite corner. */}
+        <div className="invoice-header">
+          <div className="invoice-brand">
+            <div className="logo">
+              {profilePic ? (
+                <img src={profilePic} alt={companyName} />
+              ) : (
+                <Building2 size={44} className="company-logo-icon" aria-label={companyName} />
+              )}
+            </div>
+            <div className="company-contact">
+              <div className="company-name">{companyName}</div>
               {businessAddress && <div>{businessAddress}</div>}
               {businessPhone && <div>{businessPhone}</div>}
               {businessEmail && <div>{businessEmail}</div>}
             </div>
           </div>
+          <h1 className="invoice">INVOICE</h1>
         </div>
 
         {/* Header Bar */}
