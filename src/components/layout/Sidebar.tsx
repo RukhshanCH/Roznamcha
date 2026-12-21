@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from '@/router';
 import {
   BookOpen, ReceiptText, LayoutDashboard, Users, MinusCircle,
   CloudUpload, Wallet, Trash, Settings, Building2, LogOut, X,
-  Sun, Moon,
+  Sun, Moon, PanelRightClose, PanelRightOpen,
 } from 'lucide-react';
 import { sidebarCollapsedAtom, userAtom } from '@/store/atoms';
 import { useEffect, useRef, useState } from 'react';
@@ -124,12 +124,40 @@ export default function Sidebar() {
 
   return (
     <aside ref={sidebarRef} className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
+      {/* ChatGPT-style toggle (item 67): the panel icon lives in
+          the sidebar, not the header. Expanded: logo + name with
+          the close icon at the far end. Collapsed rail: the site
+          logo shows, and hovering it swaps to the open icon. */}
       <div className="sidebar-logo">
-        <img src={Logo} alt="Roznamcha" className="sidebar-logo-img" />
-        <div className="sidebar-logo-text">
-          <div className="sidebar-logo-title">روزنامچہ</div>
-          <div className="sidebar-logo-subtitle">حساب کتاب سسٹم</div>
-        </div>
+        {collapsed ? (
+          <button
+            type="button"
+            className="sidebar-brand-toggle"
+            onClick={() => setCollapsed(false)}
+            aria-label="Open sidebar"
+            title="Open sidebar"
+          >
+            <img src={Logo} alt="" className="sidebar-logo-img" />
+            <PanelRightOpen className="sidebar-brand-open-icon" size={22} aria-hidden="true" />
+          </button>
+        ) : (
+          <>
+            <img src={Logo} alt="Roznamcha" className="sidebar-logo-img" />
+            <div className="sidebar-logo-text">
+              <div className="sidebar-logo-title">روزنامچہ</div>
+              <div className="sidebar-logo-subtitle">حساب کتاب سسٹم</div>
+            </div>
+            <button
+              type="button"
+              className="sidebar-toggle-btn"
+              onClick={() => setCollapsed(true)}
+              aria-label="Close sidebar"
+              title="Close sidebar"
+            >
+              <PanelRightClose size={20} aria-hidden="true" />
+            </button>
+          </>
+        )}
       </div>
 
       <ul className="sidebar-menu">
