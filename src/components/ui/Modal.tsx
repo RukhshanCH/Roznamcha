@@ -1,7 +1,8 @@
 import { useAtom } from 'jotai';
 import { showModalAtom } from '@/store/atoms';
 import "@/styles/backup.css"
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useModalKeyboard } from '@/lib/useModalKeyboard';
 
 interface ModalProps {
     title: string;
@@ -33,16 +34,7 @@ const Modal = ({ title, submitText, handleSubmit, children, type = "button", ari
         }
     };
 
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                setShowModal(false);
-            }
-        };
-
-        document.addEventListener("keydown", handleKeyDown);
-        return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [setShowModal]);
+    useModalKeyboard(showModal, () => setShowModal(false), () => void onSubmit());
 
     return (
         <>

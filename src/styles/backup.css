@@ -32,18 +32,49 @@
 .modal[dir="ltr"] {
   direction: ltr;
   text-align: left;
+  padding: 32px;
+  width: 460px;
+}
+.modal[dir="ltr"] h4 {
+  margin-bottom: 12px;
+}
+.modal[dir="ltr"] p {
+  /* English text: the 1.9 leading is for Nastaliq. */
+  line-height: 1.55;
+  margin-bottom: 20px;
 }
 .modal[dir="ltr"] .form-label {
+  display: block;
   text-align: left;
+  margin-bottom: 6px;
 }
 .modal[dir="ltr"] input {
   text-align: left;
+  margin-bottom: 12px;
+}
+.modal[dir="ltr"] .delete-word {
+  color: #DC2626;
+  font-weight: 800;
+}
+:root[data-theme="dark"] .modal[dir="ltr"] .delete-word {
+  color: #F87171;
 }
 .modal[dir="ltr"] .confirm-badge {
   margin-inline: auto;
 }
 .modal[dir="ltr"] .modal-actions {
-  justify-content: flex-start;
+  justify-content: center;
+  margin-top: 24px;
+}
+/* The global .btn reset (all: unset, imported after this
+   file) wipes the plain .danger-btn background; scope the
+   danger fill so it always shows, hover or not. */
+.modal .danger-btn {
+  background: #DC2626;
+  color: #fff;
+}
+.modal .danger-btn:hover:not(:disabled) {
+  background: #B91C1C;
 }
 
 /* Confirmation-dialog badge: a soft tinted circle with the

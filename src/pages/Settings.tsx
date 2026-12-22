@@ -7,6 +7,7 @@ import { useAtom, useAtomValue } from 'jotai';
 import { userAtom, alertAtom, alertTypeAtom, alertMessageAtom, syncStatusAtom } from '@/store/atoms';
 import { changeUserEmail, changeUserPassword, signOutUser, updateUserProfile } from '@/hooks/useAuth';
 import { requestAccountDeletion } from '@/lib/accountDeletion';
+import { useModalKeyboard } from '@/lib/useModalKeyboard';
 import { getSupabaseClient } from '@/lib/supabase';
 import { describeSyncError, getSyncConflicts, getSyncQueueCount, synchronizeUserData } from '@/db/cloudSync';
 import { getActiveInstallationId } from '@/db/syncContext';
@@ -76,14 +77,8 @@ export default function Settings() {
     const [deleting, setDeleting] = useState(false);
     const [nameSaving, setNameSaving] = useState(false);
 
-    useEffect(() => {
-        if (!showSignOutConfirm) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setShowSignOutConfirm(false);
-        };
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [showSignOutConfirm]);
+    useModalKeyboard(showSignOutConfirm, () => setShowSignOutConfirm(false), () => void handleSignOut());
+    useModalKeyboard(showDeleteConfirm, () => setShowDeleteConfirm(false), () => void handleDeleteAccount());
     const handleSignOut = async () => {
         setSignOutError('');
         try {
@@ -405,6 +400,12 @@ export default function Settings() {
                 }
                 .danger-zone .card-title svg {
                     color: inherit;
+                }
+                .sign-out-card .card-title svg {
+                    color: #DC2626;
+                }
+                :root[data-theme="dark"] .sign-out-card .card-title svg {
+                    color: #F87171;
                 }
                 :root[data-theme="dark"] .settings-card.danger-zone {
                     border-color: #7F2D3A;
@@ -1107,7 +1108,7 @@ export default function Settings() {
             </div>
 
             {/* Sign Out */}
-            <div className="settings-card" hidden={activeTab !== 'account'}>
+            <div className="settings-card sign-out-card" hidden={activeTab !== 'account'}>
                 <h3 className="card-title"><LogOut size={18} /> Sign Out</h3>
                 <p className="form-hint" style={{ marginBottom: "14px" }}>
                     Signed in as {user?.email}. Sign out of Roznamcha on this device.
@@ -1208,11 +1209,12 @@ export default function Settings() {
                                 before then. Confirmation emails will be sent to your address.
                             </p>
                             <label className="form-label" htmlFor="delete-type">
-                                Type DELETE to confirm
+                                Type <span className="delete-word">&quot;DELETE&quot;</span> to confirm
                             </label>
                             <input
                                 id="delete-type"
                                 className="input-field"
+                                autoFocus
                                 autoComplete="off"
                                 value={deleteTyped}
                                 onChange={(e) => setDeleteTyped(e.target.value)}

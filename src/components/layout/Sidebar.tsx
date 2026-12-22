@@ -9,6 +9,7 @@ import { sidebarCollapsedAtom, userAtom } from '@/store/atoms';
 import { useEffect, useRef, useState } from 'react';
 import { useSetting } from '@/hooks/useSetting';
 import { signOutUser } from '@/hooks/useAuth';
+import { useModalKeyboard } from '@/lib/useModalKeyboard';
 import Logo from '../../assets/Logo.webp';
 import { applyTheme, getStoredTheme, type ThemeMode } from '@/lib/theme';
 
@@ -57,14 +58,7 @@ export default function Sidebar() {
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  useEffect(() => {
-    if (!showSignOutConfirm) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setShowSignOutConfirm(false);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [showSignOutConfirm]);
+  useModalKeyboard(showSignOutConfirm, () => setShowSignOutConfirm(false), () => void handleSignOut());
 
   const handleSignOut = async () => {
     setSignOutError('');

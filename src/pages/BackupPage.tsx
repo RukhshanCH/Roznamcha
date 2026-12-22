@@ -2,7 +2,8 @@ import { exportAllData, exportByDateRange, exportMonthlyData, exportWeeklyData, 
 import { X, Download, Upload, CloudUpload, Info, CalendarDays, Users, ReceiptText } from 'lucide-react';
 import { alertAtom, alertTypeAtom, alertMessageAtom } from "@/store/atoms";
 import { useAtom } from "jotai";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useModalKeyboard } from "@/lib/useModalKeyboard";
 
 export default function BackupPage() {
   const [showModal, setShowModal] = useState(false);
@@ -103,17 +104,11 @@ export default function BackupPage() {
     }
   };
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setShowModal(false);
-        setPending(null);
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [setShowModal]);
+  useModalKeyboard(
+    pending !== null,
+    () => { setShowModal(false); setPending(null); },
+    () => void confirmPending(),
+  );
 
   return (
     <div className="backup-page" style={{ padding: '40px', textAlign: 'center' }}>

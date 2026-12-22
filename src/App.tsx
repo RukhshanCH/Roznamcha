@@ -6,6 +6,7 @@ import AlertItem from './components/ui/AlertItem'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { checkMonthlyBackup, recordMonthlyBackup } from '@/db/backup';
 import { Download, X } from 'lucide-react';
+import { useModalKeyboard } from '@/lib/useModalKeyboard';
 import { emptyTrash, emptyTrashCs, emptyTrashEx } from '@/db/trash';
 import { describeSyncError } from '@/db/cloudSync';
 import { getAllEntries, initDB, updateEntry } from '@/db/roznamcha';
@@ -317,6 +318,8 @@ function AuthenticatedApp() {
       setBackupPromptOpen(false);
     });
   };
+
+  useModalKeyboard(backupPromptOpen, () => answerBackupPrompt(false), () => answerBackupPrompt(true));
 
   return (
     <AppLayout>
