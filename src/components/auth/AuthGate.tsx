@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { BookOpen, LoaderCircle, Mail } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
@@ -9,6 +9,11 @@ import {
   requestPasswordRecovery,
   useAuthBootstrap,
 } from '@/hooks/useAuth';
+import {
+  currentLockRemainingMs,
+  noteLoginFailure,
+  noteLoginSuccess,
+} from '@/lib/loginThrottle';
 import '@/styles/auth.css';
 
 export default function AuthGate({ children }: { children: ReactNode }) {
@@ -29,11 +34,30 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [sent, setSent] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+  /* Item 74: failed-login throttle. Seconds left on the
+     password sign-in lock (0 = not locked); persisted in
+     localStorage, so it survives reloads. */
+  const [lockSeconds, setLockSeconds] = useState(
+    () => Math.ceil(currentLockRemainingMs() / 1000),
+  );
+  const signInLocked = mode === 'password' && passwordAction === 'sign-in' && lockSeconds > 0;
+
+  useEffect(() => {
+    if (lockSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setLockSeconds(Math.ceil(currentLockRemainingMs() / 1000));
+    }, 500);
+    return () => clearInterval(timer);
+  }, [lockSeconds > 0]);
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!email.trim()) {
       setError('Enter your email address.');
+      return;
+    }
+    if (signInLocked) {
+      setError(`Too many failed attempts. Try again in ${lockSeconds} seconds, or use an email sign-in link.`);
       return;
     }
 
@@ -68,8 +92,21 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           password,
         });
         if (signInError) throw signInError;
+        noteLoginSuccess();
+        setLockSeconds(0);
       }
     } catch (authError) {
+      /* Item 74: count failed password sign-ins; from the
+         third consecutive failure the button locks with a
+         growing cooldown. */
+      let lockNote = '';
+      if (mode === 'password' && passwordAction === 'sign-in') {
+        const lockMs = noteLoginFailure();
+        if (lockMs > 0) {
+          setLockSeconds(Math.ceil(lockMs / 1000));
+          lockNote = ` Too many failed attempts — sign-in is locked for ${Math.ceil(lockMs / 1000)} seconds.`;
+        }
+      }
       const errorCode = (authError as { code?: string } | null)?.code;
       const errorMessage = authError instanceof Error ? authError.message : '';
       const isUnregisteredEmail =
@@ -81,7 +118,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
             ? 'Could not request a sign-in link. Please try again later.'
             : mode === 'reset'
               ? 'Could not request password recovery. Please try again later.'
-              : authError instanceof Error ? authError.message : 'Could not complete authentication.',
+              : (authError instanceof Error ? authError.message : 'Could not complete authentication.') + lockNote,
       );
     } finally {
       setSending(false);
@@ -220,10 +257,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
             {error && <p className="auth-error" role="alert">{error}</p>}
             {authError && <p className="auth-error" role="alert">{authError}</p>}
             {success && <p className="auth-success" role="status">{success}</p>}
-            <button type="submit" disabled={sending} data-loading={sending || undefined}>
+            <button type="submit" disabled={sending || signInLocked} data-loading={sending || undefined}>
               {sending
                 ? 'Please wait…'
-                : mode === 'magic'
+                : signInLocked
+                  ? `Try again in ${lockSeconds}s`
+                  : mode === 'magic'
                   ? 'Send sign-in link'
                   : mode === 'reset'
                     ? 'Send recovery link'
