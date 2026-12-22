@@ -101,49 +101,46 @@ export default function RoznamchaPage() {
     matchesSearch([t.name, t.description, t.amount], search)
   ), [entriesEx, search]);
 
-  // useCallback is load-bearing here: the load effect below lists
-  // refreshEntries as a dependency. As a plain function it was recreated
-  // on every render, so the effect refetched after EVERY render and each
-  // fetch set a fresh array -> re-render -> refetch ... a fetch/render
-  // loop that made the table and summary cards flicker, worst around
-  // All Data clicks and date changes.
-  const refreshEntries = useCallback(async () => {
-    if (showAll) {
-      setEntries(await getAllEntries());
-    } else {
-      setEntries(await getEntriesByDate(selectedDate));
-    }
-  }, [showAll, selectedDate, setEntries]);
-
+  /* Item 73: search fetches all entries once, when it becomes
+     active; further keystrokes only re-filter in memory (the
+     dependency is the active boolean, not the text). Clearing
+     the search flips the boolean and reloads the date/Show
+     All scope immediately. A request counter stops a slow
+     earlier load overwriting a newer one. */
+  const searchActive = search.trim() !== "";
+  const loadRequestRef = useRef(0);
   useEffect(() => {
     const loadEntries = async () => {
+      const id = ++loadRequestRef.current;
       setLoading(true);
       try {
-        if (search.trim() !== "") {
-          setEntries(await getAllEntries());
-          return;
-        }
-        await refreshEntries();
+        const data = searchActive
+          ? await getAllEntries()
+          : showAll
+            ? await getAllEntries()
+            : await getEntriesByDate(selectedDate);
+        if (id === loadRequestRef.current) setEntries(data);
       } finally {
-        setLoading(false);
+        if (id === loadRequestRef.current) setLoading(false);
       }
     };
     loadEntries();
     window.addEventListener('roznamcha:data-changed', loadEntries);
     return () => window.removeEventListener('roznamcha:data-changed', loadEntries);
-  }, [selectedDate, showAll, search, setEntries, refreshEntries]);
+  }, [selectedDate, showAll, searchActive, setEntries]);
 
   const summary = useMemo(() => {
-    const totalPayments = search.trim() !== ""
-      ? filteredTransactions.reduce((sum, e) => sum + (e.total || 0), 0)
-      : entries.reduce((sum, e) => sum + (e.total || 0), 0);
+    /* One source set for every card (item 73): the filtered
+       list while searching, otherwise the loaded scope. */
+    const sourceEntries = searchActive ? filteredTransactions : entries;
+    const sourceExpenses = searchActive ? filteredTransactionsEx : entriesEx;
 
-    const totalAdvance = search.trim() !== ""
-      ? filteredTransactions.reduce((sum, e) => sum + (e.advance || 0), 0)
-      : entries.reduce((sum, e) => sum + (e.advance || 0), 0);
+    const totalPayments = sourceEntries.reduce((sum, e) => sum + (e.total || 0), 0);
+
+    const totalAdvance = sourceEntries.reduce((sum, e) => sum + (e.advance || 0), 0);
 
     const latestEntries = new Map<string, JournalEntry>();
-    for (const entry of search.trim() !== "" ? filteredTransactions : entries) {
+    for (const entry of sourceEntries) {
       const key = entry.debtId || `old-${entry.id}`;
       const existing = latestEntries.get(key);
       if (!existing || entry.createdAt > existing.createdAt) {
@@ -156,13 +153,10 @@ export default function RoznamchaPage() {
       0
     );
 
-    const totalExpense = search.trim() !== ""
-      ? filteredTransactionsEx.reduce((sum, e) => sum + (e.amount || 0), 0)
-      : entriesEx.reduce((sum, e) => sum + (e.amount || 0), 0);
+    const totalExpense = sourceExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
 
     const remainingBalance = totalAdvance - totalExpense;
 
-    const sourceEntries = search.trim() !== "" ? filteredTransactions : entries;
     const totalCashAdvance = sourceEntries
       .filter(e => !e.paymentMethod || e.paymentMethod === 'cash')
       .reduce((sum, e) => sum + (e.advance || 0), 0);
@@ -176,11 +170,12 @@ export default function RoznamchaPage() {
       totalRemaining: totalRemaining.toLocaleString('en-US') + '/-',
       totalExpense: totalExpense.toLocaleString('en-US') + '/-',
       remainingBalance: remainingBalance.toLocaleString('en-US') + '/-',
-      totalEntries: String(entries.length),
+      /* Item 73: filtered count while searching. */
+      totalEntries: String(sourceEntries.length),
       totalCashAdvance: totalCashAdvance.toLocaleString('en-US') + '/-',
       totalOnlineAdvance: totalOnlineAdvance.toLocaleString('en-US') + '/-',
     };
-  }, [entries, filteredTransactionsEx, filteredTransactions, entriesEx]);
+  }, [entries, filteredTransactionsEx, filteredTransactions, entriesEx, searchActive]);
 
   const handlePrint = useCallback(async () => {
     await import('@/components/ui/PrintableRoznamcha');

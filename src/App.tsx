@@ -9,13 +9,15 @@ import { Download, X } from 'lucide-react';
 import { emptyTrash, emptyTrashCs, emptyTrashEx } from '@/db/trash';
 import { describeSyncError } from '@/db/cloudSync';
 import { getAllEntries, initDB, updateEntry } from '@/db/roznamcha';
-import { getEntriesByDateEx } from '@/db/expenses';
+import { getEntriesByDateEx, getExpenses } from '@/db/expenses';
 import { getSetting, setSetting } from '@/db/core';
 import {
   alertMessageAtom,
   alertTypeAtom,
   expensesAtom,
+  searchAtom,
   selectedDateAtom,
+  showAllAtom,
   syncRequestAtom,
   syncStatusAtom,
   userAtom,
@@ -57,6 +59,8 @@ function AuthenticatedApp() {
   const syncRequest = useAtomValue(syncRequestAtom);
   const [, setSyncStatus] = useAtom(syncStatusAtom);
   const selectedDate = useAtomValue(selectedDateAtom);
+  const showAll = useAtomValue(showAllAtom);
+  const search = useAtomValue(searchAtom);
   const [dbReady, setDbReady] = useState(false);
   const [type,] = useAtom(alertTypeAtom);
   const [message,] = useAtom(alertMessageAtom);
@@ -268,17 +272,28 @@ function AuthenticatedApp() {
     setup();
   }, []);
 
+  /* Item 73: expenses follow the same scope as entries —
+     all-time while Show All or search is active, otherwise
+     the selected date — so the summary cards agree. The
+     search dependency is the active boolean, not the text,
+     so keystrokes filter in memory without refetching. */
+  const searchActive = search.trim() !== '';
   useEffect(() => {
     if (!dbReady) return;
 
+    let requestId = 0;
     const loadExpenses = async () => {
-      const data = await getEntriesByDateEx(selectedDate);
-      setExpenses(data);
+      const id = ++requestId;
+      const data = showAll || searchActive
+        ? await getExpenses()
+        : await getEntriesByDateEx(selectedDate);
+      // A slower earlier load must not overwrite a newer one.
+      if (id === requestId) setExpenses(data);
     };
     void loadExpenses();
     window.addEventListener('roznamcha:data-changed', loadExpenses);
     return () => window.removeEventListener('roznamcha:data-changed', loadExpenses);
-  }, [dbReady, selectedDate, setExpenses]);
+  }, [dbReady, selectedDate, showAll, searchActive, setExpenses]);
 
   const [backupPromptOpen, setBackupPromptOpen] = useState(false);
 
