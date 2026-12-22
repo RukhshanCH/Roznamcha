@@ -1,14 +1,20 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { BookOpen, LoaderCircle, Mail } from 'lucide-react';
+import { BookOpen, LoaderCircle, Mail, Trash2 } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { authErrorAtom, authLoadingAtom, passwordRecoveryAtom, userAtom } from '@/store/atoms';
 import {
   completePasswordRecovery,
   requestMagicLink,
   requestPasswordRecovery,
+  signOutUser,
   useAuthBootstrap,
 } from '@/hooks/useAuth';
+import {
+  cancelAccountDeletion,
+  getDeletionStatus,
+  type DeletionStatus,
+} from '@/lib/accountDeletion';
 import {
   currentLockRemainingMs,
   noteLoginFailure,
@@ -196,7 +202,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (user) return <>{children}</>;
+  if (user) return <DeletionGate userId={user.id}>{children}</DeletionGate>;
 
   return (
     <main dir='ltr' className="auth-page">
@@ -288,6 +294,98 @@ export default function AuthGate({ children }: { children: ReactNode }) {
             </div>
           </form>
         )}
+      </section>
+    </main>
+  );
+}
+
+/* Item 76: while an account deletion is pending (14-day
+   grace period), signing in lands here instead of the app:
+   cancel the deletion to keep the account, or sign out.
+   Fail-open: if the status check errors (e.g. the migration
+   is not applied yet), the app opens normally. */
+function DeletionGate({ userId, children }: { userId: string; children: ReactNode }) {
+  const [status, setStatus] = useState<DeletionStatus | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    getDeletionStatus()
+      .then((result) => {
+        if (active) setStatus(result);
+      })
+      .catch(() => {
+        if (active) setStatus(null);
+      })
+      .finally(() => {
+        if (active) setChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  if (!checked) {
+    return (
+      <main className="auth-page" aria-live="polite">
+        <LoaderCircle className="auth-spinner" aria-hidden="true" />
+        <p>Restoring your session…</p>
+      </main>
+    );
+  }
+
+  if (!status) return <>{children}</>;
+
+  const purgeDate = new Date(status.purgeAfter).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  return (
+    <main dir="ltr" className="auth-page">
+      <section className="auth-card deletion-card" aria-labelledby="deletion-title">
+        <Trash2 size={36} aria-hidden="true" />
+        <h1 id="deletion-title">Account scheduled for deletion</h1>
+        <p>
+          This account and all its data will be permanently deleted.
+          Until then your data is kept unchanged. Cancel the deletion
+          to keep using Roznamcha.
+        </p>
+        <p className="deletion-date">Deletion date: {purgeDate}</p>
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        <div className="deletion-actions">
+          <button
+            type="button"
+            disabled={busy}
+            data-loading={busy || undefined}
+            onClick={async () => {
+              if (busy) return;
+              setBusy(true);
+              setError('');
+              try {
+                await cancelAccountDeletion();
+                setStatus(null);
+              } catch {
+                setError('Could not cancel the deletion. Please try again.');
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? 'Please wait…' : 'Cancel deletion and keep my account'}
+          </button>
+          <button
+            type="button"
+            className="auth-link"
+            disabled={busy}
+            onClick={() => void signOutUser()}
+          >
+            Sign out
+          </button>
+        </div>
       </section>
     </main>
   );

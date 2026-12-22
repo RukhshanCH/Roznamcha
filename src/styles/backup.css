@@ -27,6 +27,25 @@
   animation: slideUp .25s ease;
 }
 
+/* English dialogs (item 78: account deletion) opt out of the
+   RTL modal default with dir="ltr" on the .modal element. */
+.modal[dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+}
+.modal[dir="ltr"] .form-label {
+  text-align: left;
+}
+.modal[dir="ltr"] input {
+  text-align: left;
+}
+.modal[dir="ltr"] .confirm-badge {
+  margin-inline: auto;
+}
+.modal[dir="ltr"] .modal-actions {
+  justify-content: flex-start;
+}
+
 /* Confirmation-dialog badge: a soft tinted circle with the
    action's icon, centred above the title (reference design). */
 .confirm-badge {

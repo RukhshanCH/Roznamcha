@@ -189,6 +189,19 @@ export type Database = {
         };
         Returns: undefined;
       };
+      // Item 76: account deletion (migration 20261222120000)
+      request_account_deletion: {
+        Args: Record<string, never>;
+        Returns: string;
+      };
+      cancel_account_deletion: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      get_account_deletion_status: {
+        Args: Record<string, never>;
+        Returns: Array<{ requested_at: string; purge_after: string }>;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

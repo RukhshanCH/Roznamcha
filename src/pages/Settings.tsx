@@ -6,6 +6,8 @@ import { DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, sa
 import { useAtom, useAtomValue } from 'jotai';
 import { userAtom, alertAtom, alertTypeAtom, alertMessageAtom, syncStatusAtom } from '@/store/atoms';
 import { changeUserEmail, changeUserPassword, signOutUser, updateUserProfile } from '@/hooks/useAuth';
+import { requestAccountDeletion } from '@/lib/accountDeletion';
+import { getSupabaseClient } from '@/lib/supabase';
 import { describeSyncError, getSyncConflicts, getSyncQueueCount, synchronizeUserData } from '@/db/cloudSync';
 import { getActiveInstallationId } from '@/db/syncContext';
 import {
@@ -65,6 +67,13 @@ export default function Settings() {
     const [, setAlertMessage] = useAtom(alertMessageAtom);
     const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
     const [signingOut, setSigningOut] = useState(false);
+    /* Item 76: danger-zone account deletion. Double
+       verification: type DELETE, then the account password. */
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [deleteTyped, setDeleteTyped] = useState('');
+    const [deletePassword, setDeletePassword] = useState('');
+    const [deleteError, setDeleteError] = useState('');
+    const [deleting, setDeleting] = useState(false);
     const [nameSaving, setNameSaving] = useState(false);
 
     useEffect(() => {
@@ -81,6 +90,38 @@ export default function Settings() {
             await signOutUser();
         } catch (error) {
             setSignOutError(error instanceof Error ? error.message : 'Could not sign out.');
+        }
+    };
+
+    const handleDeleteAccount = async () => {
+        if (deleting) return;
+        setDeleteError('');
+        if (deleteTyped.trim() !== 'DELETE') {
+            setDeleteError('Type DELETE to confirm.');
+            return;
+        }
+        if (!deletePassword) {
+            setDeleteError('Enter your password to confirm.');
+            return;
+        }
+        setDeleting(true);
+        try {
+            // Second verification: the account password itself.
+            const { error: verifyError } = await getSupabaseClient().auth.signInWithPassword({
+                email: user?.email ?? '',
+                password: deletePassword,
+            });
+            if (verifyError) {
+                setDeleteError('Password is incorrect.');
+                return;
+            }
+            await requestAccountDeletion();
+            setShowDeleteConfirm(false);
+            await signOutUser();
+        } catch (error) {
+            setDeleteError(error instanceof Error ? error.message : 'Could not request account deletion.');
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -354,6 +395,22 @@ export default function Settings() {
                     padding: 28px;
                     margin-bottom: 20px;
                     box-shadow: var(--shadow-card);
+                }
+                /* Item 76: danger zone */
+                .settings-card.danger-zone {
+                    border-color: #FECACA;
+                }
+                .danger-zone .card-title {
+                    color: #DC2626;
+                }
+                .danger-zone .card-title svg {
+                    color: inherit;
+                }
+                :root[data-theme="dark"] .settings-card.danger-zone {
+                    border-color: #7F2D3A;
+                }
+                :root[data-theme="dark"] .danger-zone .card-title {
+                    color: #F87171;
                 }
                 .card-title {
                     display: flex;
@@ -1098,6 +1155,92 @@ export default function Settings() {
                                     }}
                                 >
                                     <LogOut size={16} /> <span className="urdu-btn-text">سائن آؤٹ</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* Danger Zone — account deletion (item 76) */}
+            <div className="settings-card danger-zone" hidden={activeTab !== 'account'}>
+                <h3 className="card-title"><AlertTriangle size={18} /> Danger Zone</h3>
+                <p className="form-hint" style={{ marginBottom: "14px" }}>
+                    Delete your account and all its data. After you confirm, your data is
+                    kept for 14 days — sign in any time during those 14 days to cancel.
+                    After that, deletion is permanent and cannot be undone.
+                </p>
+                <button
+                    className="btn btn-danger"
+                    type="button"
+                    onClick={() => {
+                        setDeleteTyped('');
+                        setDeletePassword('');
+                        setDeleteError('');
+                        setShowDeleteConfirm(true);
+                    }}
+                >
+                    <Trash2 size={14} /> Delete Account
+                </button>
+                {showDeleteConfirm && (
+                    <div
+                        className="modal-overlay"
+                        onPointerDown={(e) => {
+                            if (e.target === e.currentTarget && !deleting) setShowDeleteConfirm(false);
+                        }}
+                    >
+                        <div
+                            className="modal"
+                            dir="ltr"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Confirm account deletion"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <button type="button" className="modal-close-x" disabled={deleting} onClick={() => setShowDeleteConfirm(false)} aria-label="Close">
+                                <X size={18} />
+                            </button>
+                            <div className="confirm-badge"><Trash2 /></div>
+                            <h4>Delete account?</h4>
+                            <p>
+                                This schedules <strong>{user?.email}</strong> and all its data for
+                                permanent deletion in 14 days. You can cancel by signing in
+                                before then. Confirmation emails will be sent to your address.
+                            </p>
+                            <label className="form-label" htmlFor="delete-type">
+                                Type DELETE to confirm
+                            </label>
+                            <input
+                                id="delete-type"
+                                className="input-field"
+                                autoComplete="off"
+                                value={deleteTyped}
+                                onChange={(e) => setDeleteTyped(e.target.value)}
+                            />
+                            <label className="form-label" htmlFor="delete-password" style={{ marginTop: "12px" }}>
+                                Enter your password
+                            </label>
+                            <input
+                                id="delete-password"
+                                className="input-field"
+                                type="password"
+                                autoComplete="current-password"
+                                value={deletePassword}
+                                onChange={(e) => setDeletePassword(e.target.value)}
+                            />
+                            {deleteError && <p role="alert" className="auth-error">{deleteError}</p>}
+                            <div className="modal-actions">
+                                <button
+                                    type="button"
+                                    className="btn danger-btn"
+                                    disabled={deleting}
+                                    data-loading={deleting || undefined}
+                                    onClick={() => void handleDeleteAccount()}
+                                >
+                                    <Trash2 size={16} /> Delete my account
+                                </button>
+                                <button type="button" className="btn cancel-btn" disabled={deleting} onClick={() => setShowDeleteConfirm(false)}>
+                                    Cancel
                                 </button>
                             </div>
                         </div>
