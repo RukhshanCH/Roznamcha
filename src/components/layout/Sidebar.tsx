@@ -29,6 +29,20 @@ export default function Sidebar() {
   const [collapsed, setCollapsed] = useAtom(sidebarCollapsedAtom);
   const user = useAtomValue(userAtom);
   const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
+  /* Item 75: stay in step with the Settings appearance
+     control — it already observes data-theme; the sidebar
+     pill did not, so changing theme in Settings left this
+     pill showing the old state. */
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    return () => observer.disconnect();
+  }, []);
   const chooseTheme = (mode: ThemeMode) => {
     /* In the collapsed rail only the active half of the pill is
        visible, so a tap there flips to the other mode instead of

@@ -2052,7 +2052,8 @@ html.theme-animating *,
 html.theme-animating *::before,
 html.theme-animating *::after {
   transition: background-color 300ms ease, color 300ms ease,
-    border-color 300ms ease, fill 300ms ease, stroke 300ms ease !important;
+    border-color 300ms ease, fill 300ms ease, stroke 300ms ease,
+    box-shadow 300ms ease !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
