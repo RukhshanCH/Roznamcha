@@ -2045,15 +2045,11 @@ textarea::placeholder {
   transform: scale(0.98);
 }
 
-/* Theme flips cross-fade instead of snapping: applyTheme adds
-   this class for the duration of the flip only, so no global
-   transition is left running afterwards. */
-html.theme-animating *,
-html.theme-animating *::before,
-html.theme-animating *::after {
-  transition: background-color 300ms ease, color 300ms ease,
-    border-color 300ms ease, fill 300ms ease, stroke 300ms ease,
-    box-shadow 300ms ease !important;
+/* Limit theme animation to layout backgrounds. Animating every
+   descendant and pseudo-element makes large tables repaint every frame. */
+body,
+.header-bar {
+  transition: background-color 160ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2069,9 +2065,9 @@ html.theme-animating *::after {
     animation: none;
   }
 
-  html.theme-animating *,
-  html.theme-animating *::before,
-  html.theme-animating *::after {
+  body,
+  .header-bar,
+  .sidebar {
     transition: none !important;
   }
 }
@@ -2166,7 +2162,7 @@ html.theme-animating *::after {
   transform: none !important;
   z-index: 1000 !important;
   overflow: visible !important;
-  transition: transform .28s ease, width .3s ease;
+  transition: transform .28s ease, width .3s ease, background-color 160ms ease;
 }
 
 /* Direction-aware placement */

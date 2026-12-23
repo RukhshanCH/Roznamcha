@@ -16,24 +16,9 @@ export function getStoredTheme(): ThemeMode {
   }
 }
 
-let themeAnimationTimer: ReturnType<typeof setTimeout> | undefined;
-
 export function applyTheme(mode: ThemeMode): void {
-  /* Item 60: cross-fade the flip instead of snapping every
-     colour at once. The class enables colour transitions
-     (global.css) only for the flip's duration. */
   const root = document.documentElement;
-  if (root.dataset.theme !== mode) {
-    root.classList.add("theme-animating");
-    if (themeAnimationTimer !== undefined) {
-      clearTimeout(themeAnimationTimer);
-    }
-    themeAnimationTimer = setTimeout(() => {
-      root.classList.remove("theme-animating");
-      themeAnimationTimer = undefined;
-    }, 350);
-  }
-  root.dataset.theme = mode;
+  if (root.dataset.theme !== mode) root.dataset.theme = mode;
   try {
     localStorage.setItem(STORAGE_KEY, mode);
   } catch {
