@@ -27,37 +27,32 @@ export default function ExpensesPage() {
     matchesSearch([t.name, t.description, t.amount], search)
   ), [expenses, search]);
 
-  // See RoznamchaPage: must stay useCallback — it is a dependency of the
-  // load effect; a plain function recreates every render and loops
-  // fetch -> setState -> render -> fetch (visible as table/card flicker).
-  const refreshEntries = useCallback(async () => {
-    if (showAll) {
-      setExpenses(await getExpenses());
-    } else {
-      setExpenses(await getEntriesByDateEx(selectedDate));
-    }
-  }, [showAll, selectedDate, setExpenses]);
+  // Item 85: same scope rule as App/RoznamchaPage (item 73) — depend on
+  // search-ACTIVE, not the search text, so keystrokes filter in memory
+  // instead of refetching every expense per character.
+  const searchActive = search.trim() !== "";
 
   // Load data
   useEffect(() => {
+    let requestId = 0;
     const loadEntries = async () => {
+      const id = ++requestId;
       setLoading(true);
       try {
-        if (search.trim() !== "") {
-          setExpenses(await getExpenses());
-          return;
-        }
-
-        await refreshEntries();
+        const data = showAll || searchActive
+          ? await getExpenses()
+          : await getEntriesByDateEx(selectedDate);
+        // A slower earlier load must not overwrite a newer one.
+        if (id === requestId) setExpenses(data);
       } finally {
-        setLoading(false);
+        if (id === requestId) setLoading(false);
       }
     };
 
     loadEntries();
     window.addEventListener('roznamcha:data-changed', loadEntries);
     return () => window.removeEventListener('roznamcha:data-changed', loadEntries);
-  }, [selectedDate, showAll, search, setExpenses, refreshEntries]);
+  }, [selectedDate, showAll, searchActive, setExpenses]);
 
   const handleAddNew = () => {
     setEditingEntry(null);
