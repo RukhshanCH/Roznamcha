@@ -88,7 +88,14 @@ function formatDate(iso: string): string {
 }
 
 async function sendMail(to: string, subject: string, heading: string, body: string): Promise<boolean> {
-  if (!to || !env('BREVO_API_KEY') || !env('BREVO_SENDER_EMAIL')) return false;
+  if (!to || !env('BREVO_API_KEY') || !env('BREVO_SENDER_EMAIL')) {
+    console.error('sendMail skipped: missing', [
+      !to && 'recipient',
+      !env('BREVO_API_KEY') && 'BREVO_API_KEY',
+      !env('BREVO_SENDER_EMAIL') && 'BREVO_SENDER_EMAIL',
+    ].filter(Boolean).join(', '));
+    return false;
+  }
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
@@ -108,6 +115,9 @@ async function sendMail(to: string, subject: string, heading: string, body: stri
         `<p style="color:#4B5563">— Roznamcha</p></div>`,
     }),
   });
+  if (!res.ok) {
+    console.error('Brevo send failed:', res.status, await res.text().catch(() => ''));
+  }
   return res.ok;
 }
 
@@ -164,9 +174,15 @@ async function verifyUser(req: Request): Promise<{ id: string; email: string } |
 
 async function handleNotify(req: Request, action: string): Promise<Response> {
   const user = await verifyUser(req);
-  if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 });
+  if (!user) {
+    console.error('notify: user verification failed (check SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)');
+    return Response.json({ error: 'unauthorized' }, { status: 401 });
+  }
   const marker = await getMarker(user.id);
-  if (!marker) return Response.json({ error: 'no deletion marker' }, { status: 404 });
+  if (!marker) {
+    console.error('notify: no deletion marker for user', user.id);
+    return Response.json({ error: 'no deletion marker' }, { status: 404 });
+  }
 
   const now = Date.now();
   const recent = (iso: string | null) =>
@@ -250,6 +266,10 @@ async function handleCron(req: Request): Promise<Response> {
 
 export default async function handler(req: Request): Promise<Response> {
   if (!env('SUPABASE_URL') || !env('SUPABASE_SERVICE_ROLE_KEY')) {
+    console.error('account-deletion: missing env', [
+      !env('SUPABASE_URL') && 'SUPABASE_URL',
+      !env('SUPABASE_SERVICE_ROLE_KEY') && 'SUPABASE_SERVICE_ROLE_KEY',
+    ].filter(Boolean).join(', '));
     return Response.json({ error: 'server not configured' }, { status: 503 });
   }
   const url = new URL(req.url);

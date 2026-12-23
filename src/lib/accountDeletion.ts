@@ -26,7 +26,9 @@ export async function getDeletionStatus(): Promise<DeletionStatus | null> {
 export async function requestAccountDeletion(): Promise<string> {
   const { data, error } = await getSupabaseClient().rpc('request_account_deletion');
   if (error) throw error;
-  void notifyDeletionMail('notify-requested');
+  // Awaited: the caller signs out immediately after, and a
+  // fire-and-forget fetch can lose that race.
+  await notifyDeletionMail('notify-requested');
   return data as string;
 }
 
@@ -34,7 +36,7 @@ export async function requestAccountDeletion(): Promise<string> {
 export async function cancelAccountDeletion(): Promise<void> {
   const { error } = await getSupabaseClient().rpc('cancel_account_deletion');
   if (error) throw error;
-  void notifyDeletionMail('notify-cancelled');
+  await notifyDeletionMail('notify-cancelled');
 }
 
 async function notifyDeletionMail(action: 'notify-requested' | 'notify-cancelled'): Promise<void> {
@@ -42,14 +44,18 @@ async function notifyDeletionMail(action: 'notify-requested' | 'notify-cancelled
     const { data } = await getSupabaseClient().auth.getSession();
     const token = data.session?.access_token;
     if (!token) return;
-    await fetch('/api/account-deletion', {
+    const res = await fetch('/api/account-deletion', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ action }),
+      signal: AbortSignal.timeout(10000),
     });
+    if (!res.ok) {
+      console.error('Deletion email notify failed:', res.status, await res.text().catch(() => ''));
+    }
   } catch {
     // Best effort: the schedule/cancel already succeeded.
   }
