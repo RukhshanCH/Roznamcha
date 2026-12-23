@@ -4,7 +4,7 @@ import { parseAmountInput } from "@/lib/forgivingInput";
 import { frequentItemValues, loadItemUsage, recordItemUsage, type ItemUsage } from "@/lib/frequencyPrefs";
 import { generateInvoiceNumber, initDB, saveInvoiceCounter } from '@/db/roznamcha';
 import { useSetting } from "@/hooks/useSetting";
-import { Building2 } from "lucide-react";
+import { Building2, Trash2 } from "lucide-react";
 import { useAtom } from "jotai";
 import { alertAtom, alertTypeAtom, alertMessageAtom } from "@/store/atoms";
 
@@ -448,7 +448,7 @@ const Invoice: React.FC = () => {
           <tbody>
             {items.map((item) => (
               <tr key={item.id}>
-                <td>
+                <td className="desc-col">
                   <select
                     value={item.description}
                     aria-label="Select Category"
@@ -509,7 +509,7 @@ const Invoice: React.FC = () => {
                 </td>
 
                 {pricingMode === "area" && (
-                <td className="price-col">
+                <td className="measure-col">
                   <div className="measure-cell">
                     <div className="measure-row">
                       <svg
@@ -569,14 +569,14 @@ const Invoice: React.FC = () => {
                   />
                 </td>
 
-                <td>
+                <td className="delete-col">
                   <button
                     className="delete-btn"
                     type="button"
                     aria-label="Delete Row"
                     onClick={() => deleteRow(item.id)}
                   >
-                    ×
+                    <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </td>
               </tr>
