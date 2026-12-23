@@ -264,7 +264,7 @@ async function handleCron(req: Request): Promise<Response> {
   return Response.json({ checked: markers.length, purged, reminders });
 }
 
-export default async function handler(req: Request): Promise<Response> {
+async function handler(req: Request): Promise<Response> {
   if (!env('SUPABASE_URL') || !env('SUPABASE_SERVICE_ROLE_KEY')) {
     console.error('account-deletion: missing env', [
       !env('SUPABASE_URL') && 'SUPABASE_URL',
@@ -284,3 +284,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
   return Response.json({ error: 'unknown action' }, { status: 400 });
 }
+
+// Standalone Vercel Web Standard handler. The default function
+// signature receives Node request/response objects instead.
+export default { fetch: handler };
