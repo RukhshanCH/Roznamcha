@@ -49,6 +49,7 @@
 }
 
 .auth-card > p {
+  margin-top: 14px;
   color: var(--text-secondary);
   line-height: 1.6;
 }
@@ -68,7 +69,7 @@
 .auth-input-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding-inline: 12px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -160,13 +161,170 @@
   text-decoration: underline;
 }
 
-.auth-actions {
+/* Item 87: heading with the icon inline before it. */
+.auth-heading {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-top: 6px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-color);
+  align-items: center;
+  gap: 14px;
+}
+
+.auth-heading > svg {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  padding: 10px;
+  border-radius: 12px;
+  color: var(--accent-blue);
+  background: var(--accent-blue-light);
+}
+
+.auth-heading h1 {
+  margin: 0;
+}
+
+/* Item 87: password field with eye toggle. */
+.auth-password-field {
+  position: relative;
+}
+
+.auth-password-field input {
+  padding-inline: 44px;
+}
+
+.auth-password-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+/* Item 88: Forgot password as a proper subtle button,
+   matching the segmented control's styling language. */
+.auth-card button.auth-forgot {
+  justify-self: end;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--accent-blue-hover);
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.auth-card button.auth-forgot:hover:not(:disabled) {
+  border-color: var(--border-color);
+  background: var(--accent-blue-light);
+  filter: none;
+  box-shadow: none;
+}
+
+.auth-card button.auth-forgot:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: none;
+}
+
+/* Item 89: "Back to sign in" under the sent confirmation —
+   same subtle pill as Forgot password, left-aligned. */
+.auth-card button.auth-back {
+  min-height: 34px;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--accent-blue-hover);
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.auth-card button.auth-back:hover:not(:disabled) {
+  border-color: var(--border-color);
+  background: var(--accent-blue-light);
+  filter: none;
+  box-shadow: none;
+}
+
+.auth-card button.auth-back:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: none;
+}
+
+.auth-card button.auth-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-content: center;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: transparent;
+  box-shadow: none;
+}
+
+.auth-card button.auth-eye:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--accent-blue-light);
+  filter: none;
+  box-shadow: none;
+}
+
+.auth-card button.auth-eye:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.96);
+  box-shadow: none;
+}
+
+/* Item 87: sign-in method segmented control. */
+.auth-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+  padding: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-primary);
+}
+
+.auth-card button.auth-mode {
+  min-height: 38px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--text-secondary);
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+.auth-card button.auth-mode:hover:not(:disabled):not(.active) {
+  color: var(--text-primary);
+  background: var(--accent-blue-light);
+  filter: none;
+  box-shadow: none;
+}
+
+.auth-card button.auth-mode.active {
+  color: #fff;
+  background: #0B5BF5;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+}
+
+.auth-card button.auth-mode:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: none;
 }
 
 .auth-error,
@@ -245,9 +403,30 @@
   width: 100%;
 }
 
+/* Item 89: deletion-pending Sign out gets the same styled
+   subtle-button treatment as Forgot password (item 88) —
+   it was still plain underlined text. */
 .deletion-actions button.auth-link {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--accent-blue-hover);
+  font-size: 0.9rem;
+  font-weight: 600;
   text-align: center;
-  padding: 8px 0;
+  box-shadow: none;
+}
+
+.deletion-actions button.auth-link:hover:not(:disabled) {
+  border-color: var(--border-color);
+  background: var(--accent-blue-light);
+  text-decoration: none;
+}
+
+.deletion-actions button.auth-link:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: none;
 }
 
 @media (max-width: 480px) {
@@ -260,4 +439,37 @@
   .auth-spinner {
     animation: none;
   }
+}
+
+/* Item 92: auth inputs match the rest of the app — recessed
+   #0D1526 in dark like Settings fields (was card-coloured,
+   and Chrome autofill painted only the input part darker,
+   leaving a two-tone strip behind the icon). Autofill is
+   pinned to the field background in both themes. */
+:root[data-theme="dark"] .auth-input-row,
+:root[data-theme="dark"] .auth-card input {
+  background: #0D1526;
+}
+
+.auth-card input:-webkit-autofill,
+.auth-card input:-webkit-autofill:hover,
+.auth-card input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-card) inset;
+  -webkit-text-fill-color: var(--text-primary);
+  caret-color: var(--text-primary);
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+:root[data-theme="dark"] .auth-card input:-webkit-autofill,
+:root[data-theme="dark"] .auth-card input:-webkit-autofill:hover,
+:root[data-theme="dark"] .auth-card input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #0D1526 inset;
+}
+
+/* Item 92: Forgot password / Back / links readable in dark
+   (accent-blue-hover is too dark on the dark card). */
+:root[data-theme="dark"] .auth-card button.auth-forgot,
+:root[data-theme="dark"] .auth-card button.auth-back,
+:root[data-theme="dark"] .auth-card button.auth-link {
+  color: #6FA8FF;
 }

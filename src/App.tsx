@@ -5,7 +5,7 @@ import LocalDataGate from '@/components/auth/LocalDataGate'
 import AlertItem from './components/ui/AlertItem'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { checkMonthlyBackup, recordMonthlyBackup } from '@/db/backup';
-import { Download, X } from 'lucide-react';
+import { Download, LoaderCircle, X } from 'lucide-react';
 import { useModalKeyboard } from '@/lib/useModalKeyboard';
 import { emptyTrash, emptyTrashCs, emptyTrashEx } from '@/db/trash';
 import { describeSyncError } from '@/db/cloudSync';
@@ -326,7 +326,14 @@ function AuthenticatedApp() {
 
       <AlertItem message={message} type={type as 'success' | 'error' | 'info'} />
 
-      <Suspense fallback={<div className="min-h-screen bg-background text-foreground">Loading...</div>}>
+      <Suspense
+        fallback={
+          <div className="page-loading" role="status" aria-live="polite">
+            <LoaderCircle className="page-loading-spinner" size={36} aria-hidden="true" />
+            <span className="urdu-btn-text">لوڈ ہو رہا ہے...</span>
+          </div>
+        }
+      >
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />

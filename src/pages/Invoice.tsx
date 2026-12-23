@@ -395,13 +395,14 @@ const Invoice: React.FC = () => {
         <div className="header-bar-in">
           <div>
             INVOICE NO.
-            <input type="text" aria-label="Invoice Number" value={invoiceNo} readOnly />
+            <input type="text" aria-label="Invoice Number" placeholder="INV-0001" value={invoiceNo} readOnly />
           </div>
           <div>
             ISSUE DATE
             <input
               type="text"
               aria-label="Issue Date"
+              placeholder="DD/MM/YYYY"
               value={issueDate}
               onChange={(e) => setIssueDate(e.target.value)}
             />
@@ -481,6 +482,7 @@ const Invoice: React.FC = () => {
                     <input
                       type="number"
                       aria-label="Quantity"
+                      placeholder="Qty"
                       min={0}
                       step={1}
                       value={item.quantity}
@@ -496,6 +498,7 @@ const Invoice: React.FC = () => {
                   <input
                     type="number"
                     aria-label="Unit Price"
+                    placeholder="Price"
                     value={item.unitPrice}
                     onChange={(e) =>
                       updateItem(item.id, "unitPrice", e.target.value)
@@ -559,7 +562,7 @@ const Invoice: React.FC = () => {
                 <td className="amount-col">
                   <input
                     type="number"
-                    aria-label="amount"
+                    aria-label="amount" placeholder="0"
                     value={calculateRowAmount(item).toFixed(2)}
                     readOnly
                     tabIndex={-1}
@@ -589,7 +592,7 @@ const Invoice: React.FC = () => {
         <div className="summary">
           <div className="summary-row">
             <span>SubTotal (Rs.):</span>
-            <input type="number" aria-label="Subtotal" value={grandTotal} readOnly tabIndex={-1} />
+            <input type="number" aria-label="Subtotal" placeholder="0" value={grandTotal} readOnly tabIndex={-1} />
           </div>
           {extraCharges.map((label) => (
             <div className="summary-row" key={label}>
@@ -612,7 +615,7 @@ const Invoice: React.FC = () => {
             <span>Total (Rs.):</span>
             <input
               type="number"
-              aria-label="Total"
+              aria-label="Total" placeholder="0"
               value={TotalSum.toFixed(2)}
               readOnly
               tabIndex={-1}
@@ -623,6 +626,7 @@ const Invoice: React.FC = () => {
             <input
               type="number"
               aria-label="Paid"
+              placeholder="0"
               value={paid}
               tabIndex={-1}
               onChange={(e) => setPaid(e.target.value)}
@@ -632,7 +636,7 @@ const Invoice: React.FC = () => {
             <span>Remaining (Rs.):</span>
             <input
               type="number"
-              aria-label="Remaining"
+              aria-label="Remaining" placeholder="0"
               value={Remaining.toFixed(2)}
               readOnly
               tabIndex={-1}

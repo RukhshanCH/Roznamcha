@@ -3024,3 +3024,109 @@ button[data-loading="true"]::after {
 :root[data-theme="dark"] .tooltip {
   background: #33456B;
 }
+
+/* Item 90: page-chunk Suspense fallback. Was a bare
+   unstyled "Loading..." div — RTL bidi flipped the dots
+   to the front ("...Loading") in the default serif. */
+.page-loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  min-height: 60vh;
+  color: var(--text-secondary);
+  font-family: var(--font-primary);
+  font-size: 1.05rem;
+}
+
+.page-loading-spinner {
+  color: var(--accent-blue);
+  animation: page-loading-spin 1s linear infinite;
+}
+
+@keyframes page-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loading-spinner {
+    animation: none;
+  }
+}
+
+/* Item 91: Settings password fields — lock icon left,
+   eye reveal right, matching the auth page. */
+.settings-password-field {
+  position: relative;
+}
+
+.settings-password-field .input-field {
+  width: 100%;
+  padding-inline: 40px 44px;
+  box-sizing: border-box;
+}
+
+.settings-password-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.settings-password-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.settings-password-eye:hover {
+  background: var(--accent-blue-light);
+  color: var(--text-primary);
+}
+
+/* Item 93: icon-in-field for Settings .input-field fields
+   (reuses .input-icon-wrap; Settings is LTR so the icon sits
+   left, entry modals RTL so it sits right). */
+.input-icon-wrap .input-field {
+  width: 100%;
+  box-sizing: border-box;
+  padding-inline-start: 40px;
+}
+
+.settings-field-flex {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-field-price {
+  width: 130px;
+  flex-shrink: 0;
+}
+
+.settings-field-price .items-price {
+  width: 100%;
+}
+
+/* Delete modal: icon wrapper spans like the password field. */
+.modal[dir="ltr"] .input-icon-wrap {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.modal[dir="ltr"] .input-icon-wrap input {
+  margin-bottom: 0;
+}

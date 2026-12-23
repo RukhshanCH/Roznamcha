@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { BookOpen, LoaderCircle, Mail, Trash2 } from 'lucide-react';
+import { BookOpen, Building2, Eye, EyeOff, LoaderCircle, Lock, Mail, Trash2, User } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { authErrorAtom, authLoadingAtom, passwordRecoveryAtom, userAtom } from '@/store/atoms';
 import {
@@ -34,6 +34,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [companyName, setCompanyName] = useState('');
   const [mode, setMode] = useState<'magic' | 'password' | 'reset'>('magic');
   const [passwordAction, setPasswordAction] = useState<'sign-in' | 'sign-up'>('sign-in');
   const [sending, setSending] = useState(false);
@@ -48,6 +49,29 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   );
   const signInLocked = mode === 'password' && passwordAction === 'sign-in' && lockSeconds > 0;
 
+  /* Item 92: AuthGate stays mounted across sign-in/out, so
+     typed credentials survived sign-out in state and the
+     form came back pre-filled. Clear passwords once signed
+     in, and every field when the session ends. */
+  const hadUserRef = useRef(false);
+  useEffect(() => {
+    if (user) {
+      hadUserRef.current = true;
+      setPassword('');
+      setConfirmPassword('');
+    } else if (hadUserRef.current) {
+      hadUserRef.current = false;
+      setEmail('');
+      setPassword('');
+      setConfirmPassword('');
+      setDisplayName('');
+      setCompanyName('');
+      setSent(false);
+      setSuccess('');
+      setError('');
+    }
+  }, [user]);
+
   useEffect(() => {
     if (lockSeconds <= 0) return;
     const timer = setInterval(() => {
@@ -61,6 +85,16 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     if (!email.trim()) {
       setError('Enter your email address.');
       return;
+    }
+    if (mode === 'password' && passwordAction === 'sign-up') {
+      if (!companyName.trim()) {
+        setError('Enter your organisation / company name.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('The passwords do not match.');
+        return;
+      }
     }
     if (signInLocked) {
       setError(`Too many failed attempts. Try again in ${lockSeconds} seconds, or use an email sign-in link.`);
@@ -86,7 +120,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { display_name: displayName.trim() },
+            data: { display_name: displayName.trim(), company_name: companyName.trim() },
           },
         });
         if (signUpError) throw signUpError;
@@ -169,28 +203,26 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     return (
       <main dir="ltr" className="auth-page">
         <section className="auth-card" aria-labelledby="recovery-title">
-          <BookOpen size={36} aria-hidden="true" />
-          <h1 id="recovery-title">Choose a new password</h1>
+          <div className="auth-heading">
+            <BookOpen size={36} aria-hidden="true" />
+            <h1 id="recovery-title">Choose a new password</h1>
+          </div>
           <form onSubmit={submitRecoveredPassword}>
             <label htmlFor="recovery-password">New password</label>
-            <input
+            <PasswordField
+              placeholder="Enter a new password"
               id="recovery-password"
               autoComplete="new-password"
-              type="password"
-              minLength={8}
-              required
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={setPassword}
             />
             <label htmlFor="recovery-confirm-password">Confirm new password</label>
-            <input
+            <PasswordField
+              placeholder="Confirm the new password"
               id="recovery-confirm-password"
               autoComplete="new-password"
-              type="password"
-              minLength={8}
-              required
               value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
+              onChange={setConfirmPassword}
             />
             {error && <p className="auth-error" role="alert">{error}</p>}
             <button type="submit" disabled={sending} data-loading={sending || undefined}>
@@ -207,20 +239,33 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   return (
     <main dir='ltr' className="auth-page">
       <section className="auth-card" aria-labelledby="auth-title">
-        <BookOpen size={36} aria-hidden="true" />
-        <h1 id="auth-title">
-          {mode === 'reset'
-            ? 'Reset your password'
-            : mode === 'password' && passwordAction === 'sign-up'
-              ? 'Create your account'
-              : 'Sign in to Roznamcha'}
-        </h1>
+        <div className="auth-heading">
+          <BookOpen size={36} aria-hidden="true" />
+          <h1 id="auth-title">
+            {mode === 'reset'
+              ? 'Reset your password'
+              : mode === 'password' && passwordAction === 'sign-up'
+                ? 'Create your account'
+                : 'Sign in to Roznamcha'}
+          </h1>
+        </div>
         <p>Your data is linked to your account and synced across your devices.</p>
 
         {!isSupabaseConfigured() ? (
           <p className="auth-error" role="alert">{authError}</p>
         ) : sent ? (
-          <p className="auth-success" role="status">{success}</p>
+          <>
+            <p className="auth-success" role="status">{success}</p>
+            {/* Item 89: the sent state was a dead end — no way
+                back short of reloading (e.g. a mistyped email). */}
+            <button
+              type="button"
+              className="auth-back"
+              onClick={() => { setSent(false); setSuccess(''); setError(''); setMode('magic'); setPasswordAction('sign-in'); }}
+            >
+              Back to sign in
+            </button>
+          </>
         ) : (
           <form onSubmit={submitAuth}>
             <label htmlFor="auth-email">Email address</label>
@@ -230,6 +275,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
                 id="auth-email"
                 autoComplete="email"
                 type="email"
+                placeholder="you@example.com"
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -237,27 +283,53 @@ export default function AuthGate({ children }: { children: ReactNode }) {
             </div>
             {mode === 'password' && passwordAction === 'sign-up' && (
               <>
-                <label htmlFor="auth-display-name">Name (optional)</label>
-                <input
-                  id="auth-display-name"
-                  autoComplete="name"
-                  value={displayName}
-                  onChange={(event) => setDisplayName(event.target.value)}
-                />
+                <label htmlFor="auth-company-name">Organisation / company name</label>
+                <div className="auth-input-row">
+                  <Building2 size={18} aria-hidden="true" />
+                  <input
+                    id="auth-company-name"
+                    autoComplete="organization"
+                    placeholder="e.g. Al-Jannat Flex Printers"
+                    required
+                    value={companyName}
+                    onChange={(event) => setCompanyName(event.target.value)}
+                  />
+                </div>
+                <label htmlFor="auth-display-name">Your name (optional)</label>
+                <div className="auth-input-row">
+                  <User size={18} aria-hidden="true" />
+                  <input
+                    id="auth-display-name"
+                    autoComplete="name"
+                    placeholder="Your name"
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                  />
+                </div>
               </>
             )}
             {mode === 'password' && (
               <>
                 <label htmlFor="auth-password">Password</label>
-                <input
+                <PasswordField
+                  placeholder={passwordAction === 'sign-up' ? 'Create a password' : 'Enter your password'}
                   id="auth-password"
                   autoComplete={passwordAction === 'sign-up' ? 'new-password' : 'current-password'}
-                  type="password"
-                  minLength={8}
-                  required
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={setPassword}
                 />
+                {passwordAction === 'sign-up' && (
+                  <>
+                    <label htmlFor="auth-confirm-password">Confirm password</label>
+                    <PasswordField
+                      placeholder="Confirm your password"
+                      id="auth-confirm-password"
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={setConfirmPassword}
+                    />
+                  </>
+                )}
               </>
             )}
             {error && <p className="auth-error" role="alert">{error}</p>}
@@ -277,18 +349,33 @@ export default function AuthGate({ children }: { children: ReactNode }) {
                       : 'Sign in'}
             </button>
             {mode === 'password' && passwordAction === 'sign-in' && (
-              <button type="button" className="auth-link" onClick={() => { setMode('reset'); setSent(false); setError(''); }}>
+              <button type="button" className="auth-forgot" onClick={() => { setMode('reset'); setSent(false); setError(''); }}>
                 Forgot password?
               </button>
             )}
-            <div className="auth-actions">
-              <button type="button" className="auth-link" onClick={() => { setMode('magic'); setSent(false); setError(''); }}>
+            <div className="auth-actions" role="group" aria-label="Sign-in method">
+              <button
+                type="button"
+                className={mode === 'magic' ? 'auth-mode active' : 'auth-mode'}
+                aria-pressed={mode === 'magic'}
+                onClick={() => { setMode('magic'); setSent(false); setError(''); }}
+              >
                 Email link
               </button>
-              <button type="button" className="auth-link" onClick={() => { setMode('password'); setPasswordAction('sign-in'); setSent(false); setError(''); }}>
+              <button
+                type="button"
+                className={mode === 'password' && passwordAction === 'sign-in' ? 'auth-mode active' : 'auth-mode'}
+                aria-pressed={mode === 'password' && passwordAction === 'sign-in'}
+                onClick={() => { setMode('password'); setPasswordAction('sign-in'); setSent(false); setError(''); }}
+              >
                 Password sign-in
               </button>
-              <button type="button" className="auth-link" onClick={() => { setMode('password'); setPasswordAction('sign-up'); setSent(false); setError(''); }}>
+              <button
+                type="button"
+                className={mode === 'password' && passwordAction === 'sign-up' ? 'auth-mode active' : 'auth-mode'}
+                aria-pressed={mode === 'password' && passwordAction === 'sign-up'}
+                onClick={() => { setMode('password'); setPasswordAction('sign-up'); setSent(false); setError(''); }}
+              >
                 Create account
               </button>
             </div>
@@ -296,6 +383,47 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         )}
       </section>
     </main>
+  );
+}
+
+/* Item 87: password input with show/hide eye toggle. */
+function PasswordField({
+  id,
+  autoComplete,
+  placeholder,
+  value,
+  onChange,
+}: {
+  id: string;
+  autoComplete: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="auth-password-field">
+      <Lock size={18} aria-hidden="true" className="auth-password-icon" />
+      <input
+        id={id}
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        type={visible ? 'text' : 'password'}
+        minLength={8}
+        required
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <button
+        type="button"
+        className="auth-eye"
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        onClick={() => setVisible((v) => !v)}
+      >
+        {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+      </button>
+    </div>
   );
 }
 

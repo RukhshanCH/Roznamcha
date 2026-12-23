@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, type ChangeEvent, type FormEvent } from "react";
 import { useSetting } from "@/hooks/useSetting";
-import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt, RefreshCw, SlidersHorizontal, Sun, Moon, Briefcase, Settings as SettingsIcon } from "lucide-react";
+import { Pencil, Camera, Trash2, Building2, MapPin, Phone, Mail, Save, X, User, AlertTriangle, LogOut, Plus, Receipt, RefreshCw, SlidersHorizontal, Sun, Moon, Briefcase, Settings as SettingsIcon, Lock, Eye, EyeOff, Layers, Tag, Banknote } from "lucide-react";
 import { applyTheme, getStoredTheme, type ThemeMode } from "@/lib/theme";
 import { DEFAULT_EXTRA_CHARGES, DEFAULT_INVOICE_GROUPS, sanitizeExtraCharges, sanitizeInvoiceGroups, type InvoiceItemGroup, type InvoicePricingMode } from "@/lib/invoiceItems";
 import { useAtom, useAtomValue } from 'jotai';
@@ -24,6 +24,43 @@ import {
    Cards stay mounted while their tab is inactive (hidden), so
    unsaved form drafts survive tab switches. */
 type SettingsTab = 'business' | 'account' | 'invoice' | 'preferences' | 'sync';
+
+/* Item 91: password field with lock icon + eye reveal,
+   matching the auth page fields. */
+function SettingsPasswordField(props: {
+    id: string;
+    autoComplete: string;
+    placeholder: string;
+    minLength?: number;
+    value: string;
+    onChange: (value: string) => void;
+}) {
+    const [visible, setVisible] = useState(false);
+    return (
+        <div className="settings-password-field">
+            <Lock size={18} aria-hidden="true" className="settings-password-icon" />
+            <input
+                id={props.id}
+                className="input-field"
+                type={visible ? 'text' : 'password'}
+                autoComplete={props.autoComplete}
+                placeholder={props.placeholder}
+                minLength={props.minLength}
+                value={props.value}
+                onChange={(event) => props.onChange(event.target.value)}
+            />
+            <button
+                type="button"
+                className="settings-password-eye"
+                aria-label={visible ? 'Hide password' : 'Show password'}
+                aria-pressed={visible}
+                onClick={() => setVisible((v) => !v)}
+            >
+                {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
+        </div>
+    );
+}
 const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: typeof Building2 }> = [
     { id: 'business', label: 'Business', icon: Briefcase },
     { id: 'account', label: 'Account', icon: User },
@@ -877,17 +914,20 @@ export default function Settings() {
                     <div className="profile-info">
                         {isEditingName ? (
                             <div className="company-name-input-group">
-                                <input
-                                    autoFocus
-                                    className="input-field"
-                                    value={nameInput}
-                                    onChange={(e) => setNameInput(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter") handleSaveName();
-                                        if (e.key === "Escape") handleCancelName();
-                                    }}
-                                    placeholder="Company Name"
-                                />
+                                <div className="input-icon-wrap settings-field-flex">
+                                    <Building2 size={18} aria-hidden="true" />
+                                    <input
+                                        autoFocus
+                                        className="input-field"
+                                        value={nameInput}
+                                        onChange={(e) => setNameInput(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter") handleSaveName();
+                                            if (e.key === "Escape") handleCancelName();
+                                        }}
+                                        placeholder="Company Name"
+                                    />
+                                </div>
                                 <button className="btn btn-primary btn-sm" disabled={nameSaving} data-loading={nameSaving || undefined} onClick={handleSaveName}>
                                     <Save size={14} /> Save
                                 </button>
@@ -940,36 +980,47 @@ export default function Settings() {
                     <div className="form-grid">
                         <div className="form-group">
                             <label className="form-label" htmlFor="account-current-email">Current email</label>
-                            <input
-                                id="account-current-email"
-                                className="input-field"
-                                value={user?.email ?? ''}
-                                readOnly
-                                dir="ltr"
-                            />
+                            <div className="input-icon-wrap">
+                                <Mail size={18} aria-hidden="true" />
+                                <input
+                                    id="account-current-email"
+                                    className="input-field"
+                                    value={user?.email ?? ''}
+                                    placeholder="Your current email"
+                                    readOnly
+                                    dir="ltr"
+                                />
+                            </div>
                         </div>
                         <div className="form-group">
                             <label className="form-label" htmlFor="account-display-name">Display name</label>
-                            <input
-                                id="account-display-name"
-                                className="input-field"
-                                autoComplete="name"
-                                value={accountName}
-                                onChange={(event) => setAccountName(event.target.value)}
-                            />
+                            <div className="input-icon-wrap">
+                                <User size={18} aria-hidden="true" />
+                                <input
+                                    id="account-display-name"
+                                    className="input-field"
+                                    autoComplete="name"
+                                    placeholder="Your display name"
+                                    value={accountName}
+                                    onChange={(event) => setAccountName(event.target.value)}
+                                />
+                            </div>
                         </div>
                         <div className="form-group">
                             <label className="form-label" htmlFor="account-new-email">New email (optional)</label>
-                            <input
-                                id="account-new-email"
-                                className="input-field"
-                                type="email"
-                                autoComplete="email"
-                                value={newEmail}
-                                onChange={(event) => setNewEmail(event.target.value)}
-                                placeholder="Leave blank to keep your current email"
-                                dir="ltr"
-                            />
+                            <div className="input-icon-wrap">
+                                <Mail size={18} aria-hidden="true" />
+                                <input
+                                    id="account-new-email"
+                                    className="input-field"
+                                    type="email"
+                                    autoComplete="email"
+                                    value={newEmail}
+                                    onChange={(event) => setNewEmail(event.target.value)}
+                                    placeholder="Leave blank to keep your current email"
+                                    dir="ltr"
+                                />
+                            </div>
                         </div>
                     </div>
                     <p className="form-hint" style={{ marginTop: "10px" }}>
@@ -980,37 +1031,34 @@ export default function Settings() {
                     <div className="form-grid">
                         <div className="form-group">
                             <label className="form-label" htmlFor="account-current-password">Current password</label>
-                            <input
+                            <SettingsPasswordField
                                 id="account-current-password"
-                                className="input-field"
-                                type="password"
+                                placeholder="Enter your current password"
                                 autoComplete="current-password"
                                 value={currentPassword}
-                                onChange={(event) => setCurrentPassword(event.target.value)}
+                                onChange={setCurrentPassword}
                             />
                         </div>
                         <div className="form-group">
                             <label className="form-label" htmlFor="account-new-password">New password</label>
-                            <input
+                            <SettingsPasswordField
                                 id="account-new-password"
-                                className="input-field"
-                                type="password"
+                                placeholder="Enter a new password"
                                 autoComplete="new-password"
                                 minLength={8}
                                 value={newPassword}
-                                onChange={(event) => setNewPassword(event.target.value)}
+                                onChange={setNewPassword}
                             />
                         </div>
                         <div className="form-group">
                             <label className="form-label" htmlFor="account-confirm-password">Confirm new password</label>
-                            <input
+                            <SettingsPasswordField
                                 id="account-confirm-password"
-                                className="input-field"
-                                type="password"
+                                placeholder="Confirm the new password"
                                 autoComplete="new-password"
                                 minLength={8}
                                 value={confirmPassword}
-                                onChange={(event) => setConfirmPassword(event.target.value)}
+                                onChange={setConfirmPassword}
                             />
                         </div>
                     </div>
@@ -1211,24 +1259,27 @@ export default function Settings() {
                             <label className="form-label" htmlFor="delete-type">
                                 Type <span className="delete-word">&quot;DELETE&quot;</span> to confirm
                             </label>
-                            <input
-                                id="delete-type"
-                                className="input-field"
-                                autoFocus
-                                autoComplete="off"
-                                value={deleteTyped}
-                                onChange={(e) => setDeleteTyped(e.target.value)}
-                            />
+                            <div className="input-icon-wrap">
+                                <AlertTriangle size={18} aria-hidden="true" />
+                                <input
+                                    id="delete-type"
+                                    className="input-field"
+                                    autoFocus
+                                    autoComplete="off"
+                                    placeholder="Type DELETE"
+                                    value={deleteTyped}
+                                    onChange={(e) => setDeleteTyped(e.target.value)}
+                                />
+                            </div>
                             <label className="form-label" htmlFor="delete-password" style={{ marginTop: "12px" }}>
                                 Enter your password
                             </label>
-                            <input
+                            <SettingsPasswordField
                                 id="delete-password"
-                                className="input-field"
-                                type="password"
+                                placeholder="Enter your password"
                                 autoComplete="current-password"
                                 value={deletePassword}
-                                onChange={(e) => setDeletePassword(e.target.value)}
+                                onChange={setDeletePassword}
                             />
                             {deleteError && <p role="alert" className="auth-error">{deleteError}</p>}
                             <div className="modal-actions">
@@ -1302,13 +1353,16 @@ function ContactDetailsForm({
                         <MapPin size={14} />
                         Business Address
                     </label>
-                    <input
+                    <div className="input-icon-wrap">
+                        <MapPin size={18} aria-hidden="true" />
+                        <input
                         id="contact-address"
                         className="input-field"
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
                         placeholder="e.g. Main Bazaar, Lahore"
-                    />
+                        />
+                    </div>
                     <p className="form-hint">This appears on printed reports and invoices</p>
                 </div>
 
@@ -1317,14 +1371,17 @@ function ContactDetailsForm({
                         <Phone size={14} />
                         Phone Number
                     </label>
-                    <input
+                    <div className="input-icon-wrap">
+                        <Phone size={18} aria-hidden="true" />
+                        <input
                         id="contact-phone"
                         className="input-field"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="e.g. 0300-1234567"
                         dir="ltr"
-                    />
+                        />
+                    </div>
                 </div>
 
                 <div className="form-group">
@@ -1332,7 +1389,9 @@ function ContactDetailsForm({
                         <Mail size={14} />
                         Email Address
                     </label>
-                    <input
+                    <div className="input-icon-wrap">
+                        <Mail size={18} aria-hidden="true" />
+                        <input
                         id="contact-email"
                         className="input-field"
                         type="email"
@@ -1340,7 +1399,8 @@ function ContactDetailsForm({
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="e.g. info@company.com"
                         dir="ltr"
-                    />
+                        />
+                    </div>
                 </div>
             </div>
             {dirty && !message && (
@@ -1660,35 +1720,44 @@ function InvoiceItemsForm({
             {draft.map((g, gi) => (
                 <div className="items-group" key={gi}>
                     <div className="items-group-head">
-                        <input
-                            className="input-field items-group-name"
-                            value={g.group}
-                            onChange={(e) => setGroupName(gi, e.target.value)}
-                            placeholder="Group name (e.g. China Flex)"
-                            aria-label="Group name"
-                        />
+                        <div className="input-icon-wrap settings-field-flex">
+                            <Layers size={18} aria-hidden="true" />
+                            <input
+                                className="input-field items-group-name"
+                                value={g.group}
+                                onChange={(e) => setGroupName(gi, e.target.value)}
+                                placeholder="Group name (e.g. China Flex)"
+                                aria-label="Group name"
+                            />
+                        </div>
                         <button className="btn btn-secondary btn-sm" type="button" onClick={() => removeGroup(gi)}>
                             <Trash2 size={14} /> Remove group
                         </button>
                     </div>
                     {g.options.map((o, ii) => (
                         <div className="items-row" key={ii}>
-                            <input
-                                className="input-field"
-                                value={o.label}
-                                onChange={(e) => setItem(gi, ii, 'label', e.target.value)}
-                                placeholder="Item name (e.g. 220 gram)"
-                                aria-label="Item name"
-                            />
-                            <input
-                                className="input-field items-price"
-                                type="number"
-                                min={0}
-                                value={o.price}
-                                onChange={(e) => setItem(gi, ii, 'price', e.target.value)}
-                                placeholder="Price"
-                                aria-label="Item price"
-                            />
+                            <div className="input-icon-wrap settings-field-flex">
+                                <Tag size={18} aria-hidden="true" />
+                                <input
+                                    className="input-field"
+                                    value={o.label}
+                                    onChange={(e) => setItem(gi, ii, 'label', e.target.value)}
+                                    placeholder="Item name (e.g. 220 gram)"
+                                    aria-label="Item name"
+                                />
+                            </div>
+                            <div className="input-icon-wrap settings-field-price">
+                                <Banknote size={18} aria-hidden="true" />
+                                <input
+                                    className="input-field items-price"
+                                    type="number"
+                                    min={0}
+                                    value={o.price}
+                                    onChange={(e) => setItem(gi, ii, 'price', e.target.value)}
+                                    placeholder="Price"
+                                    aria-label="Item price"
+                                />
+                            </div>
                             <button className="btn btn-secondary btn-sm" type="button" onClick={() => removeItem(gi, ii)} aria-label="Remove item">
                                 <Trash2 size={14} />
                             </button>
@@ -1721,13 +1790,16 @@ function InvoiceItemsForm({
                 </p>
                 {charges.map((label, ci) => (
                     <div className="items-row" key={ci}>
-                        <input
-                            className="input-field"
-                            value={label}
-                            onChange={(e) => setCharge(ci, e.target.value)}
-                            placeholder="Field name (e.g. Designing)"
-                            aria-label="Extra charge field name"
-                        />
+                        <div className="input-icon-wrap settings-field-flex">
+                            <Receipt size={18} aria-hidden="true" />
+                            <input
+                                className="input-field"
+                                value={label}
+                                onChange={(e) => setCharge(ci, e.target.value)}
+                                placeholder="Field name (e.g. Designing)"
+                                aria-label="Extra charge field name"
+                            />
+                        </div>
                         <button className="btn btn-secondary btn-sm" type="button" onClick={() => removeCharge(ci)} aria-label="Remove field">
                             <Trash2 size={14} />
                         </button>

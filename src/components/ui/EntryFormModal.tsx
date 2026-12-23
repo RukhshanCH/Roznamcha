@@ -358,6 +358,7 @@ export default function EntryFormModal({ isRemaining }: Props) {
                     id="remaining"
                     className="form-input"
                     value={editingEntry?.remaining ?? 0}
+                    placeholder="0"
                     readOnly
                   /></div>
                 </div>

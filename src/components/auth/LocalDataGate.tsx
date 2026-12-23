@@ -20,6 +20,7 @@ import {
 } from '@/db/localMigration';
 import { setActiveSyncContext, setActiveSyncUser } from '@/db/syncContext';
 import { formatSettingValue, settingDisplayName } from '@/lib/settingDisplay';
+import { getSetting, setSetting } from '@/db/core';
 import '@/styles/migration.css';
 
 type GateState = 'loading' | 'confirm' | 'migrating' | 'setting-conflict' | 'date-repair' | 'ready' | 'blocked' | 'error';
@@ -65,6 +66,27 @@ export default function LocalDataGate({ children }: { children: ReactNode }) {
     ));
     setDateRepairError('');
   }
+
+  /* Item 87: company name captured at sign-up lives in user
+     metadata; seed the companyName setting from it the first
+     time the app opens (never overwrite an existing value). */
+  useEffect(() => {
+    if (state !== 'ready') return;
+    const companyName = user?.user_metadata?.company_name;
+    if (typeof companyName !== 'string' || !companyName.trim()) return;
+    let active = true;
+    void (async () => {
+      try {
+        const existing = await getSetting<string>('companyName');
+        if (active && (!existing || existing === 'Company Name')) {
+          await setSetting('companyName', companyName.trim());
+        }
+      } catch {
+        // Best effort: Settings can still set it manually.
+      }
+    })();
+    return () => { active = false; };
+  }, [state, user]);
 
   useEffect(() => {
     let active = true;

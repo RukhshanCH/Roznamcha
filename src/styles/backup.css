@@ -49,8 +49,19 @@
   margin-bottom: 6px;
 }
 .modal[dir="ltr"] input {
+  width: 100%;
+  box-sizing: border-box;
   text-align: left;
   margin-bottom: 12px;
+}
+/* Item 92: the password wrapper spans the modal like the
+   TYPE DELETE field, so both fields are equal width. */
+.modal[dir="ltr"] .settings-password-field {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.modal[dir="ltr"] .settings-password-field input {
+  margin-bottom: 0;
 }
 .modal[dir="ltr"] .delete-word {
   color: #DC2626;
