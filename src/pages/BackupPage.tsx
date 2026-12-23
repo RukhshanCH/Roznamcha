@@ -110,6 +110,15 @@ export default function BackupPage() {
     () => void confirmPending(),
   );
 
+  /* Item 84: the custom-range dialog is a modal too — Escape
+     closes it and Enter (e.g. from a date field) proceeds to
+     the export confirmation, same as its Export button. */
+  useModalKeyboard(
+    showModal && pending === null,
+    () => setShowModal(false),
+    () => handleExportClick(),
+  );
+
   return (
     <div className="backup-page" style={{ padding: '40px', textAlign: 'center' }}>
       <span style={{position: "fixed", bottom: "10px", left: "10px", color: "var(--text-secondary)"}}>
